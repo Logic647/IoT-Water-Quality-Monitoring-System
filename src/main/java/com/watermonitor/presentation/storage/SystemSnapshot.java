@@ -11,7 +11,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 一次启动加载的全部业务数据快照。
+ * 一次启动加载的全部业务数据快照（成员 C）。
+ *
+ * <h2>它是什么</h2>
+ * <p>把六个文件读出来的结果打成一个包，交给界面各面板初始化。它是一次性的
+ * <b>传输对象</b>，不是实时缓存：运行期间新到的记录/告警由各自的监听器追加到
+ * 内存仓库，不再反复改这个快照。</p>
+ *
+ * <h2>典型用法</h2>
+ * <pre>{@code
+ * // restore/bind 为示意方法名，按你的实现类命名
+ * SystemSnapshot snapshot = persistence.loadAll();
+ * stationArchive.restore(snapshot.getStations());
+ * deviceArchive.restore(snapshot.getDevices());
+ * recordRepository.restore(snapshot.getRecords());
+ * standardConfig.restore(snapshot.getStandards());
+ * alarmEngine.restore(snapshot.getAlerts(), snapshot.getDisposals());
+ *
+ * mainFrame.bindStations(snapshot.getStations());
+ * mainFrame.bindRecords(snapshot.getRecords());
+ * }</pre>
+ *
+ * <h2>注意</h2>
+ * <ul>
+ *     <li>setter 会复制列表，但<b>不会深拷贝元素</b>；元素对象仍是同一引用；</li>
+ *     <li>不要在后台线程修改快照里的对象，界面读取时可能并发；</li>
+ *     <li>{@code saveAll(snapshot)} 是“全量覆盖”，运行期保存应优先用
+ *         {@code PersistenceService} 的类型化方法或 append 方法。</li>
+ * </ul>
  *
  * @since 1.0
  */

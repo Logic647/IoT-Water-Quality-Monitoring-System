@@ -3,6 +3,16 @@ package com.watermonitor.common.model;
 /**
  * 排名结果行，由 B3 的排名服务产出。
  *
+ * <h2>名次与并列</h2>
+ * <pre>
+ * 分数： 95, 90, 90, 80, null
+ * 名次：  1,  2,  2,  4,  5
+ * tied：  F,  F,  T,  F,  F
+ * </pre>
+ * <p>并列只看 score：分数相同即同名次，后续名次跳号（竞赛排名）。
+ * 分数为 {@code null} 的站点排在最后，按展示顺序依次给名次，{@code tied=false}。</p>
+ *
+ * @see com.watermonitor.alert.rank.RankingService
  * @since 1.0
  */
 public class RankingItem {

@@ -7,12 +7,24 @@ import java.time.LocalDateTime;
  *
  * <p>起止时间按采集时间过滤，闭区间；{@code stationCode} 为 {@code null} 表示全部站点。</p>
  *
+ * <h2>示例</h2>
+ * <pre>{@code
+ * StatisticsQuery q = new StatisticsQuery(
+ *         null,                                   // 全部站点
+ *         LocalDateTime.of(2026, 11, 1, 0, 0),    // 含
+ *         LocalDateTime.of(2026, 12, 1, 0, 0));   // 含
+ * }</pre>
+ *
  * @since 1.0
  */
 public class StatisticsQuery {
 
     private String stationCode;
+
+    /** 采集时间下界（含）。 */
     private LocalDateTime from;
+
+    /** 采集时间上界（含）。 */
     private LocalDateTime to;
 
     public StatisticsQuery() {
