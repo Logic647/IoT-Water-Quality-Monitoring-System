@@ -1,0 +1,15 @@
+{
+  "msgId": "2f8c1a6e-9b3d-4c7a-8e21-5d0f6b7c9a10",
+  "version": "1.0",
+  "stationCode": "ST-RV-001",
+  "deviceCode": "DEV-RV-001-01",
+  "collectTime": "2026-11-28 14:09:32",
+  "source": "SIM",
+  "data": {
+    "ph": 7.24,
+    "dissolvedOxygen": 6.85,
+    "turbidity": 12.5,
+    "ammoniaNitrogen": 0.42,
+    "waterTemperature": 18.3
+  }
+}

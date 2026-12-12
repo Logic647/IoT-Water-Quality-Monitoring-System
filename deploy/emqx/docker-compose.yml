@@ -1,0 +1,44 @@
+# EMQX 5.9.4 单节点部署（阿里云 ECS）
+# 用法：cp .env.example .env && 修改密码 && docker compose up -d
+services:
+  emqx:
+    image: emqx/emqx:5.9.4
+    container_name: emqx
+    hostname: emqx
+    restart: unless-stopped
+    environment:
+      # 节点名必须与 hostname 一致，否则启动失败
+      EMQX_NODE_NAME: emqx@emqx
+      # 首次启动时的 Dashboard 密码；已初始化后此变量不再生效
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:?请先 cp .env.example .env 并设置 EMQX_DASHBOARD_PASSWORD}
+      # MQTT/TCP 监听 0.0.0.0（默认即如此，显式写出便于排查）
+      EMQX_LISTENERS__TCP__DEFAULT__BIND: "0.0.0.0:1883"
+      EMQX_LISTENERS__SSL__DEFAULT__BIND: "0.0.0.0:8883"
+      EMQX_LISTENERS__WS__DEFAULT__BIND: "0.0.0.0:8083"
+      EMQX_LISTENERS__WSS__DEFAULT__BIND: "0.0.0.0:8084"
+    ports:
+      # 只有 MQTT 对外；其余端口绑 127.0.0.1，走 SSH 隧道访问，避免公网暴露管理面
+      - "1883:1883"                # MQTT over TCP —— 模拟器与主程序连接此端口
+      - "127.0.0.1:8883:8883"      # MQTT over TLS（本期未配证书，保留）
+      - "127.0.0.1:8083:8083"      # MQTT over WebSocket（Dashboard 调试工具用）
+      - "127.0.0.1:8084:8084"      # MQTT over WSS
+      - "127.0.0.1:18083:18083"    # Dashboard —— 仅本机，配合 ssh -L 18083:127.0.0.1:18083
+    # 内存上限：EMQX 异常时只死容器，不触发宿主 OOM 波及同机其他服务
+    # 注意：IDE 的 Compose schema 不接受 ${VAR:-700m} 这种带默认值的字节值写法，
+    #      需要调整时直接改这里（服务器当前按 700m 规划）
+    mem_limit: 700m
+    volumes:
+      # 具名卷避免阿里云 SELinux/权限问题；数据含内置数据库账号与 ACL
+      - emqx_data:/opt/emqx/data
+      - emqx_log:/opt/emqx/log
+    healthcheck:
+      # emqx ctl status 在部分镜像里会因为 Erlang 分布式命名空间而误报，改用 Dashboard /status
+      test: ["CMD-SHELL", "curl -fsS -m 5 http://127.0.0.1:18083/status >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  emqx_data:
+  emqx_log:
