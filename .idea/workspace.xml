@@ -4,8 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="2">
+    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="">
       <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/三人分工方案.md" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -18,6 +20,11 @@
         <option name="argument" value="--tags" />
         <option name="title" value="All" />
       </GitPushTagMode>
+    </option>
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="master" />
+      </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
     <option name="RESET_MODE" value="HARD" />
@@ -39,20 +46,20 @@
       <entry key="MS100" value="1.0" />
       <entry key="MS500" value="1.0" />
       <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0000000000083509" />
-      <entry key="S10" value="1.0000028897978377" />
-      <entry key="S30" value="1.014243689152252" />
-      <entry key="S60" value="1.119346927703448" />
-      <entry key="M2" value="1.3454662468367178" />
-      <entry key="M5" value="1.6536755616707888" />
-      <entry key="M10" value="1.808502048031289" />
-      <entry key="M15" value="1.8678688143989248" />
-      <entry key="M30" value="1.9315947694136786" />
-      <entry key="H1" value="1.9651915713544532" />
-      <entry key="H2" value="1.982441637632716" />
-      <entry key="H4" value="1.991181939722832" />
-      <entry key="D1" value="1.9985248941311244" />
-      <entry key="W1" value="1.9997891372477279" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0" />
+      <entry key="S60" value="1.0" />
+      <entry key="M2" value="1.0" />
+      <entry key="M5" value="1.0000000000055518" />
+      <entry key="M10" value="1.0000096925134112" />
+      <entry key="M15" value="1.0011682414387268" />
+      <entry key="M30" value="1.1408851298691194" />
+      <entry key="H1" value="2.5474786663392446" />
+      <entry key="H2" value="6.128951349857673" />
+      <entry key="H4" value="10.337630419341092" />
+      <entry key="D1" value="16.384377420278106" />
+      <entry key="W1" value="17.75920230512776" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -74,23 +81,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9659363289248456" />
-      <entry key="MS500" value="0.9930924954370359" />
-      <entry key="S2" value="0.9982686325973925" />
-      <entry key="S5" value="0.9993070929987503" />
-      <entry key="S10" value="0.9996563670578669" />
-      <entry key="S30" value="1.014113040778271" />
-      <entry key="S60" value="1.1192257614657781" />
-      <entry key="M2" value="1.345345585715705" />
-      <entry key="M5" value="1.6535945386592041" />
-      <entry key="M10" value="1.8084533081262275" />
-      <entry key="M15" value="1.8678342176912954" />
-      <entry key="M30" value="1.931576342105497" />
-      <entry key="H1" value="1.9651820601018133" />
-      <entry key="H2" value="1.9824368056060964" />
-      <entry key="H4" value="1.9911795043541531" />
-      <entry key="D1" value="1.998524485526184" />
-      <entry key="W1" value="1.999789078808935" />
+      <entry key="MS100" value="0.9075191553171609" />
+      <entry key="MS500" value="0.9807790039885513" />
+      <entry key="S2" value="0.9951597218200828" />
+      <entry key="S5" value="0.9980610700524115" />
+      <entry key="S10" value="0.9990300646389034" />
+      <entry key="S30" value="0.9996765836260931" />
+      <entry key="S60" value="0.9998382787361629" />
+      <entry key="M2" value="0.9999191360985962" />
+      <entry key="M5" value="0.9999676536602784" />
+      <entry key="M10" value="0.9999935178979721" />
+      <entry key="M15" value="1.0011573531946727" />
+      <entry key="M30" value="1.140873313291725" />
+      <entry key="H1" value="2.5474405965380993" />
+      <entry key="H2" value="6.128891311191602" />
+      <entry key="H4" value="10.337576289115859" />
+      <entry key="D1" value="16.384362622163895" />
+      <entry key="W1" value="17.759200003441112" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -109,7 +116,7 @@
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;Logic&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;H:/桌面/物联网水质监测系统&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
@@ -123,8 +130,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-30f59d01ecdd-ac68fc9d2b05-intellij.indexing.shared.core-IU-263.7307.353" />
-        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-IU-263.7307.353" />
+        <option value="bundled-jdk-30f59d01ecdd-20b81b3600b3-intellij.indexing.shared.core-IU-263.8311.190" />
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-IU-263.8311.190" />
       </set>
     </attachedChunks>
   </component>
@@ -155,6 +162,7 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="1" />
     <MESSAGE value="2" />
-    <option name="LAST_COMMIT_MESSAGE" value="2" />
+    <MESSAGE value="fix" />
+    <option name="LAST_COMMIT_MESSAGE" value="fix" />
   </component>
 </project>

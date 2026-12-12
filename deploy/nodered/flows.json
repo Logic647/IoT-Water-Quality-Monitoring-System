@@ -1,0 +1,438 @@
+[
+  {
+    "id": "flow-water",
+    "type": "tab",
+    "label": "水质监测 MQTT",
+    "disabled": false,
+    "info": "订阅 EMQX 的 water/+/quality，解析后推送 Dashboard 2.0"
+  },
+  {
+    "id": "water-ui",
+    "type": "ui-base",
+    "name": "水质监测",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true
+  },
+  {
+    "id": "water-theme",
+    "type": "ui-theme",
+    "name": "水质蓝",
+    "colors": {
+      "surface": "#fcfcfd",
+      "primary": "#0d74ce",
+      "bgPage": "#f4f7fb",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d9d9e0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "water-page",
+    "type": "ui-page",
+    "ui": "water-ui",
+    "path": "/0",
+    "name": "水质监测",
+    "icon": "water_drop",
+    "layout": "grid",
+    "theme": "water-theme",
+    "order": 1,
+    "visible": true,
+    "disabled": false,
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 3
+      },
+      {
+        "name": "Tablet",
+        "px": 576,
+        "cols": 6
+      },
+      {
+        "name": "Small Desktop",
+        "px": 768,
+        "cols": 9
+      },
+      {
+        "name": "Desktop",
+        "px": 1024,
+        "cols": 12
+      }
+    ]
+  },
+  {
+    "id": "g-links",
+    "type": "ui-group",
+    "name": "快捷入口",
+    "page": "water-page",
+    "ui": "water-ui",
+    "width": 12,
+    "height": 1,
+    "order": 0,
+    "showTitle": false,
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "g-stats",
+    "type": "ui-group",
+    "name": "运行概况",
+    "page": "water-page",
+    "ui": "water-ui",
+    "width": 12,
+    "height": 2,
+    "order": 1,
+    "showTitle": true,
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "g-chart",
+    "type": "ui-group",
+    "name": "五项指标趋势",
+    "page": "water-page",
+    "ui": "water-ui",
+    "width": 12,
+    "height": 8,
+    "order": 2,
+    "showTitle": true,
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "g-table",
+    "type": "ui-group",
+    "name": "最新监测记录",
+    "page": "water-page",
+    "ui": "water-ui",
+    "width": 12,
+    "height": 7,
+    "order": 3,
+    "showTitle": true,
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "md-link-emqx",
+    "type": "ui-markdown",
+    "z": "flow-water",
+    "group": "g-links",
+    "name": "EMQX 控制台入口",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "content": "[**→ 打开 EMQX 控制台（后台）**](https://logic-yjb.top:8444/)　｜　连接数 · 主题流量 · 客户端列表 · ACL · 在线收发调试（用 admin 登录）",
+    "className": ""
+  },
+  {
+    "id": "txt-summary",
+    "type": "ui-text",
+    "z": "flow-water",
+    "group": "g-stats",
+    "name": "概况",
+    "label": "运行概况",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "Helvetica",
+    "fontSize": 16,
+    "color": "#3a6ea5",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg"
+  },
+  {
+    "id": "chart-metrics",
+    "type": "ui-chart",
+    "z": "flow-water",
+    "group": "g-chart",
+    "name": "指标趋势",
+    "label": "指标趋势",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "chartType": "line",
+    "xAxisType": "time",
+    "xAxisPropertyType": "msg",
+    "xAxisProperty": "time",
+    "yAxisPropertyType": "property",
+    "yAxisProperty": "",
+    "category": "topic",
+    "categoryType": "msg",
+    "action": "append",
+    "removeOlder": 12,
+    "removeOlderUnit": "3600",
+    "interpolation": "linear",
+    "stackSeries": false,
+    "pointRadius": 2,
+    "showLegend": true,
+    "className": ""
+  },
+  {
+    "id": "tbl-records",
+    "type": "ui-table",
+    "z": "flow-water",
+    "group": "g-table",
+    "name": "监测记录",
+    "label": "监测记录",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "maxrows": 50,
+    "passthru": false,
+    "autocols": true,
+    "showSearch": true,
+    "deselect": true,
+    "selectionType": "none",
+    "columns": null,
+    "mobileBreakpoint": "sm",
+    "mobileBreakpointType": "defaults",
+    "action": "append",
+    "className": ""
+  },
+  {
+    "id": "mqtt-broker-emqx",
+    "type": "mqtt-broker",
+    "name": "EMQX 本机",
+    "broker": "host.docker.internal",
+    "port": "1883",
+    "clientid": "node-red-water-01",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {}
+  },
+  {
+    "id": "mqtt-in-quality",
+    "type": "mqtt in",
+    "z": "flow-water",
+    "name": "订阅 water/+/quality",
+    "topic": "water/+/quality",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "mqtt-broker-emqx",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 200,
+    "y": 220,
+    "wires": [
+      [
+        "fn-parse"
+      ]
+    ]
+  },
+  {
+    "id": "inj-demo",
+    "type": "inject",
+    "z": "flow-water",
+    "name": "演示数据（10s，接真实模拟器时禁用）",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "10",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 210,
+    "y": 320,
+    "wires": [
+      [
+        "fn-demo"
+      ]
+    ]
+  },
+  {
+    "id": "fn-demo",
+    "type": "function",
+    "z": "flow-water",
+    "name": "生成演示报文",
+    "func": "const defaults = [\n  { code: 'ST-RV-001', base: { ph: 7.2, do: 6.8, tb: 12, nh: 0.42, wt: 18.3 } },\n  { code: 'ST-LK-002', base: { ph: 8.1, do: 5.4, tb: 85, nh: 1.10, wt: 21.0 } },\n  { code: 'ST-DW-001', base: { ph: 7.0, do: 7.8, tb: 2, nh: 0.18, wt: 16.2 } }\n];\nconst list = flow.get('demoStations');\nconst stations = (Array.isArray(list) && list.length) ? list : defaults;\nconst i = (flow.get('demoIdx') || 0) % stations.length;\nflow.set('demoIdx', i + 1);\nconst s = stations[i];\nconst base = s.base || {};\nconst j = (v, p) => +(v + (Math.random() - 0.5) * p).toFixed(2);\nconst now = new Date();\nconst pad = n => String(n).padStart(2, '0');\nconst ct = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());\nmsg.topic = 'water/' + s.code + '/quality';\nmsg.payload = {\n    msgId: 'demo-' + Date.now(),\n    version: '1.0',\n    stationCode: s.code,\n    deviceCode: 'DEV-' + s.code.slice(3) + '-01',\n    collectTime: ct,\n    source: 'DEMO',\n    data: {\n        ph: j(base.ph, 0.20),\n        dissolvedOxygen: j(base.do, 0.30),\n        turbidity: j(base.tb, 3),\n        ammoniaNitrogen: j(base.nh, 0.05),\n        waterTemperature: j(base.wt, 0.20)\n    }\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 320,
+    "wires": [
+      [
+        "mqtt-out-sim"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt-broker-sim",
+    "type": "mqtt-broker",
+    "name": "EMQX 本机（模拟器身份）",
+    "broker": "host.docker.internal",
+    "port": "1883",
+    "clientid": "node-red-sim-01",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {}
+  },
+  {
+    "id": "mqtt-out-sim",
+    "type": "mqtt out",
+    "z": "flow-water",
+    "name": "发布到 EMQX",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt-broker-sim",
+    "x": 700,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "fn-parse",
+    "type": "function",
+    "z": "flow-water",
+    "name": "解析 → 表格/图表/概况",
+    "func": "const p = msg.payload || {};\nconst parts = String(msg.topic || '').split('/');\nconst st = p.stationCode || parts[1] || 'unknown';\nconst d = p.data || {};\nconst t = p.collectTime ? Date.parse(String(p.collectTime).replace(' ', 'T')) : Date.now();\n\nconst row = {\n    站点: st,\n    采集时间: p.collectTime || '',\n    'pH': d.ph,\n    '溶解氧': d.dissolvedOxygen,\n    '浊度': d.turbidity,\n    '氨氮': d.ammoniaNitrogen,\n    '水温': d.waterTemperature,\n    来源: p.source || 'DEVICE'\n};\n\nconst metrics = [['pH', d.ph], ['溶解氧', d.dissolvedOxygen], ['浊度', d.turbidity], ['氨氮', d.ammoniaNitrogen], ['水温', d.waterTemperature]];\nconst chartMsgs = metrics.filter(m => typeof m[1] === 'number').map(m => ({ topic: m[0], payload: m[1], time: t }));\n\nconst seen = flow.get('seen') || {};\nseen[st] = p.collectTime || '';\nflow.set('seen', seen);\nconst count = (flow.get('count') || 0) + 1;\nflow.set('count', count);\n\nconst dt = new Date(t);\nconst pad = n => String(n).padStart(2, '0');\nconst ts = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ':' + pad(dt.getSeconds());\nconst summary = '累计接收 ' + count + ' 条   |   活跃站点 ' + Object.keys(seen).length + ' 个   |   最近更新 ' + ts + '   |   判定与告警以 Java 模块为准，此处仅作实时监视';\n\nreturn [[{ payload: [row] }], chartMsgs, [{ payload: summary }]];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 220,
+    "wires": [
+      [
+        "tbl-records"
+      ],
+      [
+        "chart-metrics"
+      ],
+      [
+        "txt-summary"
+      ]
+    ]
+  },
+  {
+    "id": "inj-stations",
+    "type": "inject",
+    "z": "flow-water",
+    "name": "初始化站点清单",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 240,
+    "y": 380,
+    "wires": [
+      [
+        "set-stations"
+      ]
+    ]
+  },
+  {
+    "id": "set-stations",
+    "type": "change",
+    "z": "flow-water",
+    "name": "站点清单（在这里加站点）",
+    "rules": [
+      {
+        "t": "set",
+        "p": "demoStations",
+        "pt": "flow",
+        "to": "[{\"code\": \"ST-RV-001\", \"base\": {\"ph\": 7.2, \"do\": 6.8, \"tb\": 12, \"nh\": 0.42, \"wt\": 18.3}}, {\"code\": \"ST-LK-002\", \"base\": {\"ph\": 8.1, \"do\": 5.4, \"tb\": 85, \"nh\": 1.1, \"wt\": 21.0}}, {\"code\": \"ST-DW-001\", \"base\": {\"ph\": 7.0, \"do\": 7.8, \"tb\": 2, \"nh\": 0.18, \"wt\": 16.2}}]",
+        "tot": "json"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 480,
+    "y": 380,
+    "wires": [
+      []
+    ]
+  }
+]
