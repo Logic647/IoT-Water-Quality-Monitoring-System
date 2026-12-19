@@ -10,3 +10,18 @@
 # Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+
+# ---------- 项目自定义 ----------
+# 服务器部署密码（含 Dashboard 初始密码），严禁提交
+deploy/emqx/.env
+# Python 缓存（联调脚本）
+__pycache__/
+*.pyc
+# Java 构建产物
+/out/
+/target/
+*.class
+# 本地运行数据（持久化文件、日志）
+/data/
+/logs/
+*.log
