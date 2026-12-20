@@ -1,0 +1,24 @@
+# 物联网水质监测系统 Web 服务配置文件示例
+# 复制为 config/app.properties 并按需修改（勿提交真实密码到 Git）
+
+# Web 服务监听端口
+web.port=8080
+
+# 本地持久化目录（保存 stations.json / devices.json / records.jsonl / standards.json / alerts.json / disposals.json）
+data.dir=data
+
+# 静态前端目录
+web.root=web
+
+# 是否接入外部 EMQX Broker（false = 本地仿真回环模式，开箱即用；true = 连接阿里云 EMQX 1883）
+mqtt.enabled=false
+mqtt.broker=tcp://121.199.68.192:1883
+mqtt.clientId=app-water-web
+mqtt.app.username=water-app
+mqtt.app.password=
+mqtt.sim.username=water-sim
+mqtt.sim.password=
+
+# 仿真模拟器设置
+simulator.autoStart=true
+simulator.intervalSeconds=10
