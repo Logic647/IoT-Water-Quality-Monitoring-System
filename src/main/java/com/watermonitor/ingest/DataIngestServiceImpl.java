@@ -60,9 +60,9 @@ public final class DataIngestServiceImpl implements DataIngestService {
         this.parser = Objects.requireNonNull(parser, "parser 不能为空");
         this.subscriber = subscriber;
         this.onlineMonitor = Objects.requireNonNull(onlineMonitor, "onlineMonitor 不能为空");
-        this.simulator = Objects.requireNonNull(simulator, "simulator 不能为空");
+        this.simulator = simulator;
         this.manualEntryHandler = new ManualEntryHandlerImpl(parser);
-        this.localLoopbackEnabled = localLoopbackEnabled;
+        this.localLoopbackEnabled = localLoopbackEnabled && simulator != null;
 
         if (this.subscriber != null) {
             this.subscriber.setMessageParser(parser);
@@ -98,7 +98,9 @@ public final class DataIngestServiceImpl implements DataIngestService {
                 System.err.println("[DataIngest] " + mqttStatusMessage + "（已启用本地仿真回环模式）");
             }
         } else {
-            mqttStatusMessage = "本地回环模式（未配置 MQTT Broker）";
+            mqttStatusMessage = localLoopbackEnabled
+                    ? "本地回环模式（未配置 MQTT Broker）"
+                    : "未启用 MQTT（等待外部转发或人工监测接入）";
         }
         started = true;
     }
@@ -106,7 +108,9 @@ public final class DataIngestServiceImpl implements DataIngestService {
     @Override
     public synchronized void stop() {
         started = false;
-        simulator.stop();
+        if (simulator != null) {
+            simulator.stop();
+        }
         if (subscriber != null) {
             subscriber.disconnect();
         }

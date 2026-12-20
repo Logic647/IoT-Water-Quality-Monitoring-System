@@ -1,24 +1,19 @@
-# 物联网水质监测系统 Web 服务配置文件示例
-# 复制为 config/app.properties 并按需修改（勿提交真实密码到 Git）
+# 复制为 config/app.properties 后按需修改（config/app.properties 已被 .gitignore 忽略）
+# 本配置仅面向 C 业务汇总展示端（Portal），不含任何模拟器配置；模拟器请独立配置 sim-backend/config/sim.properties
 
-# Web 服务监听端口
-web.port=8080
-
-# 本地持久化目录（保存 stations.json / devices.json / records.jsonl / standards.json / alerts.json / disposals.json）
+# Portal 服务监听与数据落盘
+portal.bindHost=127.0.0.1
+portal.port=8080
+portal.staticRoot=frontend/dist
 data.dir=data
 
-# 静态前端目录
-web.root=web
+# 监测站默认上报周期（秒），用于在线监控离线阈值（> 2 倍周期判离线）
+station.intervalSeconds=10
 
-# 是否接入外部 EMQX Broker（false = 本地仿真回环模式，开箱即用；true = 连接阿里云 EMQX 1883）
+# 是否直连阿里云 EMQX 订阅 water/+/quality（需在阿里云放行 TCP 1883）
+# 本地免 1883 联调时设为 false，配合独立模拟后台 start-sim.ps1 的 HTTP_RELAY 转发即可实时接入
 mqtt.enabled=false
 mqtt.broker=tcp://121.199.68.192:1883
-mqtt.clientId=app-water-web
+mqtt.clientId=app-water-portal
 mqtt.app.username=water-app
 mqtt.app.password=
-mqtt.sim.username=water-sim
-mqtt.sim.password=
-
-# 仿真模拟器设置
-simulator.autoStart=true
-simulator.intervalSeconds=10

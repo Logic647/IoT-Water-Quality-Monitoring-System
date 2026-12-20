@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>水质模拟发数后台 · Water Sim Backend</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">SIM</div>
+      <div>
+        <h1>水质模拟发数后台</h1>
+        <p class="subtitle">独立传感器仿真与报文注入控制台（支持 EMQX 1883 服务器部署 &amp; HTTP 本地联调）</p>
+      </div>
+    </div>
+
+    <div class="topbar-stats">
+      <div class="pill" id="engine-pill">状态：--</div>
+      <div class="pill" id="transport-pill">传输：--</div>
+      <div class="pill" id="counter-pill">已发：0 · 失败：0</div>
+      <div class="pill" id="sse-pill">SSE：连接中</div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="btn-start" class="btn btn-primary">启动定时发数</button>
+      <button type="button" id="btn-stop" class="btn btn-danger">停止发数</button>
+      <button type="button" id="btn-publish-all" class="btn">全站立刻发 1 轮</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左栏：传输通道 + 站点矩阵 -->
+    <section class="panel-col">
+      <article class="card">
+        <div class="card-head">
+          <h2>1. 报文投递通道配置</h2>
+          <span class="hint">服务器部署选 MQTT（连本机 127.0.0.1:1883）；本地无 1883 选 HTTP_RELAY</span>
+        </div>
+        <form id="transport-form" class="transport-grid">
+          <label>
+            投递模式
+            <select id="t-mode">
+              <option value="MQTT">MQTT（EMQX Broker）</option>
+              <option value="HTTP_RELAY">HTTP_RELAY（本地业务端转发）</option>
+              <option value="BOTH">BOTH（同时投递）</option>
+              <option value="DRY_RUN">DRY_RUN（仅生成日志）</option>
+            </select>
+          </label>
+          <label>
+            EMQX Broker URL
+            <input type="text" id="t-broker" placeholder="tcp://127.0.0.1:1883">
+          </label>
+          <label>
+            MQTT 账号 / 密码（留空保持原密码）
+            <div class="inline-pair">
+              <input type="text" id="t-user" placeholder="water-sim">
+              <input type="password" id="t-pass" placeholder="仅修改时填写">
+            </div>
+          </label>
+          <label>
+            HTTP 转发目标地址
+            <input type="text" id="t-relay" placeholder="http://127.0.0.1:8080/api/ingest/message">
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">应用传输配置</button>
+            <span id="transport-msg" class="inline-msg" aria-live="polite"></span>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>2. 模拟站点与 6 场景调度矩阵</h2>
+          <div class="global-ctrl">
+            <select id="global-scenario" aria-label="全局模拟场景"></select>
+            <button type="button" id="btn-apply-global" class="btn btn-sm">全局应用</button>
+            <button type="button" id="btn-open-add-station" class="btn btn-sm btn-primary">+ 新增站点</button>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="模拟站点配置表">
+          <table>
+            <thead>
+              <tr>
+                <th>站点编号 / 名称</th>
+                <th>设备 / 水体</th>
+                <th>周期</th>
+                <th>当前模拟场景</th>
+                <th>累计发包</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="station-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- 右栏：报文注入实验室 + 实时发包审计流 -->
+    <section class="panel-col">
+      <article class="card">
+        <div class="card-head">
+          <h2>3. 异常解析测试 &amp; 自定义报文注入</h2>
+          <span class="hint">按《报文格式规范》覆盖 E01–E07 / D01 / W03 规则验证</span>
+        </div>
+
+        <div class="preset-bar">
+          <label class="inline-label">
+            目标站点
+            <select id="inject-station"></select>
+          </label>
+          <div class="preset-buttons" id="preset-buttons">
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E04_PH_OUT_OF_RANGE">E04 pH=16.2 超量程</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E01_BROKEN_JSON">E01 畸形 JSON</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E02_MISSING_FIELD">E02 缺氨氮字段</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E03_NON_NUMERIC">E03 指标非数值</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E05_TOPIC_MISMATCH">E05 主题站号冲突</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E06_BAD_TIME">E06 时间格式错</button>
+            <button type="button" class="btn btn-sm btn-warn" data-preset="E07_UNKNOWN_STATION">E07 未登记站点</button>
+            <button type="button" class="btn btn-sm" data-preset="D01_DUPLICATE_KEY">D01 同站同时刻重复</button>
+            <button type="button" class="btn btn-sm" data-preset="W01_FUTURE_TIME">W01 未来时间警告</button>
+            <button type="button" class="btn btn-sm" data-preset="W03_LEGACY_DEMO_SOURCE">W03 旧 DEMO 源兼容</button>
+          </div>
+        </div>
+
+        <form id="custom-form" class="custom-grid">
+          <label>pH (0~14) <input type="number" step="0.01" id="c-ph" value="7.35" required></label>
+          <label>溶解氧 mg/L <input type="number" step="0.01" id="c-do" value="7.80" required></label>
+          <label>浊度 NTU <input type="number" step="0.01" id="c-turb" value="3.50" required></label>
+          <label>氨氮 mg/L <input type="number" step="0.001" id="c-nh3" value="0.28" required></label>
+          <label>水温 ℃ <input type="number" step="0.01" id="c-temp" value="20.4" required></label>
+          <div class="custom-submit">
+            <button type="submit" class="btn btn-primary">发送自定义报文</button>
+          </div>
+        </form>
+        <p id="inject-feedback" class="inline-msg" aria-live="polite"></p>
+      </article>
+
+      <article class="card log-card">
+        <div class="card-head">
+          <h2>4. 实时发包流与投递回执（最近 200 条）</h2>
+          <button type="button" id="btn-clear-logs" class="btn btn-sm">清空日志</button>
+        </div>
+        <div class="table-wrap log-wrap" tabindex="0" role="region" aria-label="发包审计日志">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>时间</th>
+                <th>站点</th>
+                <th>标签</th>
+                <th>通道</th>
+                <th>回执状态</th>
+                <th>报文</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- 新增/编辑站点弹窗 -->
+  <dialog id="station-dialog" closedby="any" aria-labelledby="station-dialog-title">
+    <h1 id="station-dialog-title">新增模拟监测站</h1>
+    <form id="station-form" class="dialog-form">
+      <label>站点编号 <input type="text" id="s-code" placeholder="如 ST-RV-005" required></label>
+      <label>站点名称 <input type="text" id="s-name" placeholder="如 富春江上游站" required></label>
+      <label>设备编号 <input type="text" id="s-dev" placeholder="如 DEV-RV-005-01" required></label>
+      <label>水体备注 <input type="text" id="s-hint" value="河道"></label>
+      <label>上报周期（秒） <input type="number" id="s-interval" min="1" max="3600" value="10" required></label>
+      <label>初始场景 <select id="s-scenario"></select></label>
+      <div class="dialog-actions">
+        <button type="button" id="btn-cancel-station" class="btn">取消</button>
+        <button type="submit" class="btn btn-primary">保存站点</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 原始报文预览弹窗 -->
+  <dialog id="payload-dialog" closedby="any" aria-labelledby="payload-dialog-title">
+    <h1 id="payload-dialog-title">原始报文 JSON 预览</h1>
+    <p id="payload-meta" class="hint"></p>
+    <pre id="payload-pre" class="json-pre"></pre>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn btn-primary">关闭</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# 复制为 sim-backend/config/sim.properties 后按需修改（切勿提交含真实密码的文件）
+
+# 监听地址（本地运行建议 127.0.0.1，容器部署可设 0.0.0.0）
+sim.bindHost=127.0.0.1
+sim.port=8090
+
+# 投递模式：
+#   MQTT       -> 服务器部署默认模式，直连 EMQX 1883 发布 water/{stationCode}/quality
+#   HTTP_RELAY -> 本地跨进程联调模式，转发至 C 业务展示系统 /api/ingest/message（无需公网 1883）
+#   BOTH       -> 同时投递到 EMQX 与 HTTP_RELAY
+#   DRY_RUN    -> 仅生成发包日志，不向外投递
+sim.transport=HTTP_RELAY
+
+# EMQX 模拟器账号（与 deploy/部署记录-阿里云.md §4 一致）
+mqtt.broker=tcp://127.0.0.1:1883
+mqtt.username=water-sim
+mqtt.password=
+
+# HTTP_RELAY 目标地址（本地 C 业务端）
+relay.url=http://127.0.0.1:8080/api/ingest/message
+
+# 默认上报周期（秒）与启动时是否自动开始定时发数
+sim.intervalSeconds=10
+sim.autoStart=true
+sim.webRoot=web

@@ -18,6 +18,12 @@
 # 服务器部署密码（含 Dashboard 初始密码），严禁提交
 deploy/emqx/.env
 config/app.properties
+sim-backend/.env
+sim-backend/config/sim.properties
+sim-backend/target/
+# React 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
 # Python 缓存（联调脚本）
 __pycache__/
 *.pyc

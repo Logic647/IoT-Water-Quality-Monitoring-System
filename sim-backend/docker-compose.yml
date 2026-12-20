@@ -1,0 +1,23 @@
+services:
+  water-sim:
+    build: .
+    container_name: water-sim-backend
+    restart: unless-stopped
+    # 复用宿主机 127.0.0.1:1883（EMQX）并仅监听本机 127.0.0.1:8090 交由 nginx 反代
+    network_mode: host
+    mem_limit: 160m
+    environment:
+      SIM_BIND_HOST: "127.0.0.1"
+      SIM_PORT: "8090"
+      SIM_TRANSPORT: "MQTT"
+      MQTT_BROKER: "tcp://127.0.0.1:1883"
+      MQTT_SIM_USER: "water-sim"
+      MQTT_SIM_PASS: "${MQTT_SIM_PASS:?请在 .env 中配置 water-sim 密码}"
+      SIM_AUTO_START: "true"
+      SIM_INTERVAL_SECONDS: "10"
+      JAVA_OPTS: "-Xms32m -Xmx96m"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
