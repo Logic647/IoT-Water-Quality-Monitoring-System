@@ -6,15 +6,21 @@ import com.watermonitor.alert.ConsecutiveExceedCounter;
 import com.watermonitor.alert.ConsecutiveExceedCounterImpl;
 import com.watermonitor.alert.rank.RankingService;
 import com.watermonitor.alert.rank.RankingServiceImpl;
+import com.watermonitor.archive.ArchiveChangeListener;
+import com.watermonitor.archive.DeviceArchiveService;
+import com.watermonitor.archive.StationArchiveService;
 import com.watermonitor.common.event.AlertListener;
 import com.watermonitor.common.event.ProcessedRecordListener;
 import com.watermonitor.common.model.AlertRecord;
 import com.watermonitor.common.model.DisposalRecord;
 import com.watermonitor.common.model.JudgeResult;
 import com.watermonitor.common.model.ProcessedRecord;
+import com.watermonitor.common.model.SamplingDevice;
 import com.watermonitor.common.model.WaterQualityRecord;
+import com.watermonitor.common.model.WaterStation;
 import com.watermonitor.common.pipeline.RecordProcessor;
 import com.watermonitor.judge.JudgeService;
+import com.watermonitor.judge.standard.StandardConfigService;
 import com.watermonitor.presentation.export.CsvExporter;
 import com.watermonitor.presentation.export.CsvExporterImpl;
 import com.watermonitor.presentation.query.RecordQueryService;
@@ -140,9 +146,51 @@ public final class B3CModule implements RecordProcessor, ProcessedRecordListener
     public SystemSnapshot load() {
         SystemSnapshot snapshot = persistenceService.loadAll();
         recordQueryService.restore(snapshot.getRecords());
-        alarmEngine.restore(snapshot.getAlerts(), snapshot.getDisposals());
+        alarmEngine.restore(snapshot.getAlerts(), snapshot.getDisposals(), snapshot.getRecords());
         lastSnapshot = snapshot;
         return snapshot;
+    }
+
+    /**
+     * 绑定 B1/B2 变更监听到 C 持久化，使站点、设备、标准修改自动落盘。
+     * 任意参数均可为 {@code null}（尚未接入该模块时自动跳过）。
+     */
+    public void bindPersistenceListeners(StationArchiveService stationArchive,
+                                         DeviceArchiveService deviceArchive,
+                                         StandardConfigService standardConfig) {
+        if (stationArchive != null) {
+            stationArchive.addListener(new ArchiveChangeListener() {
+                @Override
+                public void onStationChanged(WaterStation station) {
+                    persistenceService.saveStations(stationArchive.findAll());
+                }
+
+                @Override
+                public void onStationDeleted(String stationCode) {
+                    persistenceService.saveStations(stationArchive.findAll());
+                    if (deviceArchive != null) {
+                        persistenceService.saveDevices(deviceArchive.findAll());
+                    }
+                }
+            });
+        }
+        if (deviceArchive != null) {
+            deviceArchive.addListener(new ArchiveChangeListener() {
+                @Override
+                public void onDeviceChanged(SamplingDevice device) {
+                    persistenceService.saveDevices(deviceArchive.findAll());
+                }
+
+                @Override
+                public void onDeviceDeleted(String deviceCode) {
+                    persistenceService.saveDevices(deviceArchive.findAll());
+                }
+            });
+        }
+        if (standardConfig != null) {
+            standardConfig.addListener(standard ->
+                    persistenceService.saveStandards(standardConfig.findAll()));
+        }
     }
 
     /** 全量保存（首次初始化/数据修复时使用）。 */

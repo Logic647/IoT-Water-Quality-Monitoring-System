@@ -95,16 +95,29 @@ public final class QueryPanel extends JPanel {
      * @return 条件对象；时间格式错误时弹提示并返回 {@code null}
      */
     public RecordQuery buildQuery() {
+        return buildQuery(true);
+    }
+
+    /**
+     * 静默组装查询条件（后台推送刷新时使用，避免用户正在输入时间时反复弹出错误提示）。
+     *
+     * @return 条件对象；时间格式未输完整时返回 {@code null}
+     */
+    public RecordQuery buildQuerySilently() {
+        return buildQuery(false);
+    }
+
+    private RecordQuery buildQuery(boolean showDialogOnError) {
         RecordQuery query = new RecordQuery();
 
         String station = stationField.getText().trim();
         query.setStationCode(station.isEmpty() ? null : station);
 
-        LocalDateTime from = parseTime(fromField.getText(), "起始时间");
+        LocalDateTime from = parseTime(fromField.getText(), "起始时间", showDialogOnError);
         if (from == INVALID) {
             return null;
         }
-        LocalDateTime to = parseTime(toField.getText(), "结束时间");
+        LocalDateTime to = parseTime(toField.getText(), "结束时间", showDialogOnError);
         if (to == INVALID) {
             return null;
         }
@@ -121,7 +134,7 @@ public final class QueryPanel extends JPanel {
     }
 
     private void submit() {
-        RecordQuery query = buildQuery();
+        RecordQuery query = buildQuery(true);
         if (query != null) {
             onQuery.accept(query);
         }
@@ -130,7 +143,7 @@ public final class QueryPanel extends JPanel {
     /** 用哨兵值区分“空输入”和“解析结果”。 */
     private static final LocalDateTime INVALID = LocalDateTime.MIN;
 
-    private LocalDateTime parseTime(String text, String label) {
+    private LocalDateTime parseTime(String text, String label, boolean showDialogOnError) {
         String value = text == null ? "" : text.trim();
         if (value.isEmpty()) {
             return null;
@@ -138,9 +151,11 @@ public final class QueryPanel extends JPanel {
         try {
             return LocalDateTime.parse(value, StorageLayout.DATE_TIME_FORMATTER);
         } catch (RuntimeException e) {
-            JOptionPane.showMessageDialog(this,
-                    label + "格式应为 yyyy-MM-dd HH:mm:ss\n当前输入：" + value,
-                    "时间格式错误", JOptionPane.WARNING_MESSAGE);
+            if (showDialogOnError) {
+                JOptionPane.showMessageDialog(this,
+                        label + "格式应为 yyyy-MM-dd HH:mm:ss\n当前输入：" + value,
+                        "时间格式错误", JOptionPane.WARNING_MESSAGE);
+            }
             return INVALID;
         }
     }

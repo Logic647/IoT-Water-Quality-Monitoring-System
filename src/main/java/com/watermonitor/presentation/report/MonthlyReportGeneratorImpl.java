@@ -2,6 +2,7 @@ package com.watermonitor.presentation.report;
 
 import com.watermonitor.alert.AlarmEngine;
 import com.watermonitor.alert.rank.RankingService;
+import com.watermonitor.alert.rank.ScoreRankingComparator;
 import com.watermonitor.common.model.AlertRecord;
 import com.watermonitor.common.model.CategoryShare;
 import com.watermonitor.common.model.DisposalRecord;
@@ -85,7 +86,9 @@ public final class MonthlyReportGeneratorImpl implements MonthlyReportGenerator 
 
         LocalDateTime from = LocalDate.of(year, month, 1).atStartOfDay();
         LocalDateTime to = from.plusMonths(1);
-        StatisticsQuery statisticsQuery = new StatisticsQuery(null, from, to);
+        // 底层查询条件为闭区间 [from, queryTo]，用下月 1 日 00:00 减 1 纳秒实现严格左闭右开 [from, to)
+        LocalDateTime queryTo = to.minusNanos(1);
+        StatisticsQuery statisticsQuery = new StatisticsQuery(null, from, queryTo);
 
         List<StationStatistics> statistics =
                 statisticsService.stationStatistics(statisticsQuery);
@@ -99,12 +102,12 @@ public final class MonthlyReportGeneratorImpl implements MonthlyReportGenerator 
 
         AlertQuery alertQuery = new AlertQuery();
         alertQuery.setFrom(from);
-        alertQuery.setTo(to);
+        alertQuery.setTo(queryTo);
         List<AlertRecord> alerts = alarmEngine.query(alertQuery);
 
         RecordQuery recordQuery = new RecordQuery();
         recordQuery.setFrom(from);
-        recordQuery.setTo(to);
+        recordQuery.setTo(queryTo);
         recordQuery.setExceeded(true);
         recordQuery.setLimit(10);
         List<WaterQualityRecord> typicalRecords = recordQueryService.query(recordQuery);
@@ -154,11 +157,12 @@ public final class MonthlyReportGeneratorImpl implements MonthlyReportGenerator 
 
         // 2. 排名
         md.append("## 2. 站点排名\n\n");
+        md.append("> ").append(ScoreRankingComparator.RULE_DESCRIPTION).append("\n\n");
         if (ranking.isEmpty()) {
             md.append("本月无有效评分数据。\n\n");
         } else {
-            md.append("| 名次 | 站点编号 | 站点名称 | 综合评分 | 水质类别 | 参与评分数 |\n");
-            md.append("|---:|---|---|---:|---|---:|\n");
+            md.append("| 名次 | 站点编号 | 站点名称 | 综合评分 | 水质类别 | 参与评分数 | 并列 |\n");
+            md.append("|---:|---|---|---:|---|---:|---|\n");
             for (RankingItem item : ranking) {
                 md.append("| ").append(item.getRank())
                         .append(" | ").append(safe(item.getStationCode()))
@@ -167,6 +171,7 @@ public final class MonthlyReportGeneratorImpl implements MonthlyReportGenerator 
                         .append(" | ").append(item.getCategory() == null
                                 ? "" : item.getCategory().getDisplayName())
                         .append(" | ").append(item.getSampleCount())
+                        .append(" | ").append(item.isTied() ? "是" : "否")
                         .append(" |\n");
             }
             md.append('\n');

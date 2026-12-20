@@ -66,6 +66,12 @@ public final class AlarmEngineImpl implements AlarmEngine {
     /** alertId -> 告警；ConcurrentHashMap 支持查询时不加锁。 */
     private final Map<String, AlertRecord> alerts = new ConcurrentHashMap<>();
 
+    /** 每站最新处理过的采集时间，避免乱序历史补传打乱实时连续超标计数。 */
+    private final Map<String, LocalDateTime> lastProcessedTimeByStation = new HashMap<>();
+
+    /** 每站当前连续超标链的最后一条告警 ID（正常数据到达时清除），保障第 2/3/4… 条不断链。 */
+    private final Map<String, String> activeChainTailByStation = new HashMap<>();
+
     /** 监听器列表用 CopyOnWriteArrayList，遍历时增删安全。 */
     private final List<AlertListener> listeners = new CopyOnWriteArrayList<>();
 
@@ -90,10 +96,34 @@ public final class AlarmEngineImpl implements AlarmEngine {
         }
 
         String stationCode = record.getStationCode();
+        LocalDateTime collectTime = record.getCollectTime();
         synchronized (this) {
-            // 1. 未超标：计数清零，不生成告警
+            LocalDateTime lastTime = lastProcessedTimeByStation.get(stationCode);
+            boolean outOfOrderHistory = collectTime != null
+                    && lastTime != null
+                    && collectTime.isBefore(lastTime);
+
+            // 历史补传乱序数据：不破坏当前实时连续计数；若其本身超标，仅生成单条独立一般告警
+            if (outOfOrderHistory) {
+                if (!result.isExceeded()) {
+                    return List.of();
+                }
+                AlertRecord alert = createAlert(record, result, 1);
+                alert.setLevel(AlertLevel.GENERAL);
+                alert.setRootAlertId(alert.getAlertId());
+                alerts.put(alert.getAlertId(), alert);
+                notifyCreated(alert);
+                return List.of(alert);
+            }
+
+            if (collectTime != null) {
+                lastProcessedTimeByStation.put(stationCode, collectTime);
+            }
+
+            // 1. 未超标：计数清零，断开当前升级链，不生成告警
             if (!result.isExceeded()) {
                 counter.onResult(stationCode, false);
+                activeChainTailByStation.remove(stationCode);
                 return List.of();
             }
 
@@ -103,11 +133,11 @@ public final class AlarmEngineImpl implements AlarmEngine {
             // 3. 建告警（快照已复制）
             AlertRecord alert = createAlert(record, result, count);
 
-            // 4. 连续 3 条升级为严重；从第 2 条起挂原告警，形成完整链
+            // 4. 连续 3 条及以上升级为严重；从第 2 条起沿当前连续链挂接，形成完整升级链
             alert.setLevel(count >= 3 ? AlertLevel.SEVERE : AlertLevel.GENERAL);
             alert.setRootAlertId(alert.getAlertId());
             if (count >= 2) {
-                AlertRecord parent = findLatestActiveGeneral(stationCode);
+                AlertRecord parent = findChainParent(stationCode);
                 if (parent != null) {
                     alert.setParentAlertId(parent.getAlertId());
                     alert.setRootAlertId(parent.getRootAlertId() == null
@@ -115,8 +145,9 @@ public final class AlarmEngineImpl implements AlarmEngine {
                 }
             }
 
-            // 5. 入集合 + 通知 C
+            // 5. 入集合 + 更新链尾 + 通知 C
             alerts.put(alert.getAlertId(), alert);
+            activeChainTailByStation.put(stationCode, alert.getAlertId());
             notifyCreated(alert);
             return List.of(alert);
         }
@@ -194,18 +225,35 @@ public final class AlarmEngineImpl implements AlarmEngine {
     }
 
     /**
-     * 启动时从文件恢复告警与处置记录。
-     *
-     * <p>C 在 {@code PersistenceService.loadAll()} 之后调用。会根据未闭环告警的
-     * consecutiveCount 恢复计数器，使重启后继续升级判断。</p>
+     * 启动时从文件恢复告警与处置记录（无历史监测记录时按未闭环最新告警恢复计数）。
      *
      * @param restoredAlerts 已加载的告警；可为空
      * @param disposals      已加载的处置记录；可为空
      */
     public void restore(Collection<AlertRecord> restoredAlerts,
                         Collection<DisposalRecord> disposals) {
+        restore(restoredAlerts, disposals, null);
+    }
+
+    /**
+     * 启动时从文件恢复告警、处置记录与连续超标计数。
+     *
+     * <p>优先依据 {@code restoredRecords} 按采集时间升序计算每站尾部真实连续超标数，
+     * 避免“超标后已恢复正常，但旧告警未处置导致重启后误续计”的问题。</p>
+     *
+     * @param restoredAlerts  已加载的告警；可为空
+     * @param disposals       已加载的处置记录；可为空
+     * @param restoredRecords 已加载的监测记录；为空时退化为按最新未闭环告警推断
+     */
+    public void restore(Collection<AlertRecord> restoredAlerts,
+                        Collection<DisposalRecord> disposals,
+                        Collection<WaterQualityRecord> restoredRecords) {
         synchronized (this) {
             alerts.clear();
+            lastProcessedTimeByStation.clear();
+            activeChainTailByStation.clear();
+            counter.resetAll();
+
             if (restoredAlerts != null) {
                 for (AlertRecord alert : restoredAlerts) {
                     if (alert != null && alert.getAlertId() != null) {
@@ -228,20 +276,87 @@ public final class AlarmEngineImpl implements AlarmEngine {
                 }
             }
 
-            // 恢复每站最大连续超标数，保证重启后第 3 条仍能升级
-            Map<String, Integer> maxCounts = new HashMap<>();
-            for (AlertRecord alert : alerts.values()) {
-                if (alert.isActive() && alert.getConsecutiveCount() > 0) {
-                    maxCounts.merge(alert.getStationCode(), alert.getConsecutiveCount(), Math::max);
+            if (restoredRecords != null) {
+                restoreCounterFromRecords(restoredRecords);
+            } else {
+                restoreCounterFromAlerts();
+            }
+        }
+    }
+
+    private void restoreCounterFromRecords(Collection<WaterQualityRecord> restoredRecords) {
+        Map<String, List<WaterQualityRecord>> byStation = new HashMap<>();
+        for (WaterQualityRecord record : restoredRecords) {
+            if (record == null || record.getStationCode() == null) {
+                continue;
+            }
+            byStation.computeIfAbsent(record.getStationCode(), key -> new ArrayList<>()).add(record);
+        }
+
+        Comparator<WaterQualityRecord> byTimeAsc = Comparator.comparing(
+                WaterQualityRecord::getCollectTime,
+                Comparator.nullsFirst(LocalDateTime::compareTo));
+
+        for (Map.Entry<String, List<WaterQualityRecord>> entry : byStation.entrySet()) {
+            String stationCode = entry.getKey();
+            List<WaterQualityRecord> stationRecords = entry.getValue();
+            stationRecords.sort(byTimeAsc);
+
+            int trailingExceeds = 0;
+            LocalDateTime latestTime = null;
+            for (WaterQualityRecord record : stationRecords) {
+                if (record.getCollectTime() != null) {
+                    latestTime = record.getCollectTime();
+                }
+                if (Boolean.TRUE.equals(record.getExceeded())) {
+                    trailingExceeds++;
+                } else if (Boolean.FALSE.equals(record.getExceeded())) {
+                    trailingExceeds = 0;
                 }
             }
-            maxCounts.forEach((stationCode, count) -> {
-                counter.reset(stationCode);
-                for (int i = 0; i < count; i++) {
+            if (latestTime != null) {
+                lastProcessedTimeByStation.put(stationCode, latestTime);
+            }
+            if (trailingExceeds > 0) {
+                for (int i = 0; i < trailingExceeds; i++) {
                     counter.onResult(stationCode, true);
                 }
+                AlertRecord latestAlert = findLatestAlert(stationCode);
+                if (latestAlert != null) {
+                    activeChainTailByStation.put(stationCode, latestAlert.getAlertId());
+                }
+            }
+        }
+    }
+
+    private void restoreCounterFromAlerts() {
+        Map<String, AlertRecord> latestActiveByStation = new HashMap<>();
+        for (AlertRecord alert : alerts.values()) {
+            if (alert.getStationCode() == null || !alert.isActive()
+                    || alert.getConsecutiveCount() <= 0) {
+                continue;
+            }
+            latestActiveByStation.merge(alert.getStationCode(), alert, (a, b) -> {
+                LocalDateTime ta = a.getTriggerTime();
+                LocalDateTime tb = b.getTriggerTime();
+                if (ta == null) {
+                    return b;
+                }
+                if (tb == null) {
+                    return a;
+                }
+                return tb.isAfter(ta) ? b : a;
             });
         }
+        latestActiveByStation.forEach((stationCode, latest) -> {
+            for (int i = 0; i < latest.getConsecutiveCount(); i++) {
+                counter.onResult(stationCode, true);
+            }
+            activeChainTailByStation.put(stationCode, latest.getAlertId());
+            if (latest.getTriggerTime() != null) {
+                lastProcessedTimeByStation.put(stationCode, latest.getTriggerTime());
+            }
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -263,13 +378,24 @@ public final class AlarmEngineImpl implements AlarmEngine {
         return alert;
     }
 
-    private AlertRecord findLatestActiveGeneral(String stationCode) {
+    private AlertRecord findChainParent(String stationCode) {
+        String tailId = activeChainTailByStation.get(stationCode);
+        if (tailId != null) {
+            AlertRecord tail = alerts.get(tailId);
+            if (tail != null) {
+                return tail;
+            }
+        }
+        return findLatestAlert(stationCode);
+    }
+
+    private AlertRecord findLatestAlert(String stationCode) {
         return alerts.values().stream()
                 .filter(alert -> Objects.equals(stationCode, alert.getStationCode()))
-                .filter(alert -> alert.getLevel() == AlertLevel.GENERAL)
-                .filter(AlertRecord::isActive)
                 .max(Comparator.comparing(AlertRecord::getTriggerTime,
-                        Comparator.nullsFirst(LocalDateTime::compareTo)))
+                                Comparator.nullsFirst(LocalDateTime::compareTo))
+                        .thenComparing(AlertRecord::getCreateTime,
+                                Comparator.nullsFirst(LocalDateTime::compareTo)))
                 .orElse(null);
     }
 

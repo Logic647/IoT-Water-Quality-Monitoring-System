@@ -50,9 +50,11 @@ public class SamplingDevice {
     }
 
     public void setRanges(Map<Indicator, MeasurementRange> ranges) {
-        this.ranges = ranges == null
-                ? new EnumMap<>(Indicator.class)
-                : new EnumMap<>(ranges);
+        EnumMap<Indicator, MeasurementRange> copy = new EnumMap<>(Indicator.class);
+        if (ranges != null) {
+            copy.putAll(ranges);
+        }
+        this.ranges = copy;
     }
 
     /** 登记单个指标的量程。 */

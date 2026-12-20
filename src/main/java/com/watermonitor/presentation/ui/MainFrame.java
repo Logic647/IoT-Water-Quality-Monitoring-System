@@ -3,11 +3,15 @@ package com.watermonitor.presentation.ui;
 import com.watermonitor.archive.StationArchiveService;
 import com.watermonitor.common.event.AlertListener;
 import com.watermonitor.common.model.AlertRecord;
+import com.watermonitor.common.model.ExceedItem;
+import com.watermonitor.common.model.RankingItem;
 import com.watermonitor.common.model.StationOnlineStatus;
+import com.watermonitor.common.model.StationStatistics;
 import com.watermonitor.common.model.WaterQualityRecord;
 import com.watermonitor.common.model.WaterStation;
 import com.watermonitor.common.parse.ParseIssue;
 import com.watermonitor.common.parse.ParseResult;
+import com.watermonitor.common.query.AlertQuery;
 import com.watermonitor.common.query.RecordQuery;
 import com.watermonitor.common.query.StatisticsQuery;
 import com.watermonitor.ingest.DataIngestService;
@@ -30,12 +34,19 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -76,6 +87,7 @@ public final class MainFrame extends JFrame {
     private final JLabel statusLabel = new JLabel("就绪");
 
     private List<WaterQualityRecord> currentRecords = List.of();
+    private RecordQuery lastValidQuery = new RecordQuery();
 
     public MainFrame(B3CModule module,
                      OnlineMonitor onlineMonitor,
@@ -93,7 +105,13 @@ public final class MainFrame extends JFrame {
                 module.statisticsService(), module.rankingService());
         this.alertPanel = new AlertPanel(module.alarmEngine());
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                shutdownAndExit();
+            }
+        });
         setJMenuBar(buildMenuBar());
         setContentPane(buildContent());
         registerCallbacks();
@@ -126,6 +144,18 @@ public final class MainFrame extends JFrame {
         for (int i = 0; i < widths.length && i < recordTable.getColumnCount(); i++) {
             recordTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        recordTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int row = recordTable.getSelectedRow();
+                    WaterQualityRecord record = recordModel.getRecordAt(row);
+                    if (record != null) {
+                        showRecordDetail(record);
+                    }
+                }
+            }
+        });
         center.add(new JScrollPane(recordTable), BorderLayout.CENTER);
         center.add(statusLabel, BorderLayout.SOUTH);
 
@@ -158,13 +188,22 @@ public final class MainFrame extends JFrame {
         manualItem.addActionListener(event -> onManualEntry());
         JMenuItem exportItem = new JMenuItem("导出当前记录 CSV");
         exportItem.addActionListener(event -> onExportCsv());
+        JMenuItem exportStatsItem = new JMenuItem("导出站点统计 CSV");
+        exportStatsItem.addActionListener(event -> onExportStatisticsCsv());
+        JMenuItem exportAlertsItem = new JMenuItem("导出告警记录 CSV");
+        exportAlertsItem.addActionListener(event -> onExportAlertsCsv());
+        JMenuItem exportRankingItem = new JMenuItem("导出综合排名 CSV");
+        exportRankingItem.addActionListener(event -> onExportRankingCsv());
         JMenuItem reportItem = new JMenuItem("生成月报");
         reportItem.addActionListener(event -> onGenerateReport());
         JMenuItem exitItem = new JMenuItem("退出");
-        exitItem.addActionListener(event -> dispose());
+        exitItem.addActionListener(event -> shutdownAndExit());
         fileMenu.add(manualItem);
         fileMenu.addSeparator();
         fileMenu.add(exportItem);
+        fileMenu.add(exportStatsItem);
+        fileMenu.add(exportAlertsItem);
+        fileMenu.add(exportRankingItem);
         fileMenu.add(reportItem);
         fileMenu.addSeparator();
         fileMenu.add(exitItem);
@@ -205,18 +244,21 @@ public final class MainFrame extends JFrame {
     private void registerCallbacks() {
         stationPanel.setOnStationSelected(stationCode -> {
             queryPanel.setStationCode(stationCode);
-            refreshRecords();
+            refreshRecords(true);
         });
-        queryPanel.setOnQuery(query -> refreshRecords());
+        queryPanel.setOnQuery(query -> {
+            lastValidQuery = query;
+            refreshRecords(query);
+        });
 
         if (onlineMonitor != null) {
             onlineMonitor.addListener(status ->
                     SwingUtilities.invokeLater(this::refreshStations));
         }
 
-        // B3CModule 在记录落盘后广播，界面整体刷新
+        // B3CModule 在记录落盘后广播，静默刷新避免打断用户输入
         module.addProcessedListener(processed ->
-                SwingUtilities.invokeLater(this::refreshAll));
+                SwingUtilities.invokeLater(this::refreshAllSilently));
 
         // 告警创建/确认/处置后刷新告警页与统计
         module.alarmEngine().addListener(new AlertListener() {
@@ -224,7 +266,7 @@ public final class MainFrame extends JFrame {
             public void onAlertCreated(AlertRecord alert) {
                 SwingUtilities.invokeLater(() -> {
                     alertPanel.refresh();
-                    refreshStatisticsAndCharts();
+                    refreshStatisticsAndCharts(lastValidQuery);
                 });
             }
 
@@ -232,7 +274,7 @@ public final class MainFrame extends JFrame {
             public void onAlertUpdated(AlertRecord alert) {
                 SwingUtilities.invokeLater(() -> {
                     alertPanel.refresh();
-                    refreshStatisticsAndCharts();
+                    refreshStatisticsAndCharts(lastValidQuery);
                 });
             }
         });
@@ -244,7 +286,13 @@ public final class MainFrame extends JFrame {
 
     private void refreshAll() {
         refreshStations();
-        refreshRecords();
+        refreshRecords(true);
+        alertPanel.refresh();
+    }
+
+    private void refreshAllSilently() {
+        refreshStations();
+        refreshRecords(false);
         alertPanel.refresh();
     }
 
@@ -253,35 +301,151 @@ public final class MainFrame extends JFrame {
                 ? List.of() : stationArchive.findAll();
         List<StationOnlineStatus> statuses = onlineMonitor == null
                 ? List.of() : onlineMonitor.listStatuses();
+        // 最小构造（无档案也无在线状态监控）时从已有监测记录中提取站点列表降级展示
+        if (stations.isEmpty() && statuses.isEmpty()) {
+            Map<String, WaterStation> derived = new LinkedHashMap<>();
+            for (WaterQualityRecord record : module.recordQueryService().query(new RecordQuery())) {
+                String code = record.getStationCode();
+                if (code != null && !derived.containsKey(code)) {
+                    WaterStation s = new WaterStation();
+                    s.setStationCode(code);
+                    s.setStationName(module.stationNameResolver().apply(code));
+                    derived.put(code, s);
+                }
+            }
+            stations = List.copyOf(derived.values());
+        }
         stationPanel.setStations(stations, statuses);
     }
 
-    private void refreshRecords() {
-        RecordQuery query = queryPanel.buildQuery();
+    private void refreshRecords(boolean interactive) {
+        RecordQuery query = interactive
+                ? queryPanel.buildQuery()
+                : queryPanel.buildQuerySilently();
         if (query == null) {
+            if (!interactive) {
+                refreshRecords(lastValidQuery);
+            }
             return;
         }
+        lastValidQuery = query;
+        refreshRecords(query);
+    }
 
+    private void refreshRecords(RecordQuery query) {
         currentRecords = module.recordQueryService().query(query);
         recordModel.setRecords(currentRecords);
         statusLabel.setText(currentRecords.isEmpty()
                 ? "未找到匹配记录"
-                : "共 " + currentRecords.size() + " 条记录");
+                : "共 " + currentRecords.size() + " 条记录（双击记录可查看完整判定详情）");
 
-        refreshStatisticsAndCharts();
+        refreshStatisticsAndCharts(query);
     }
 
-    private void refreshStatisticsAndCharts() {
-        RecordQuery query = queryPanel.buildQuery();
-        if (query == null) {
-            return;
-        }
+    private void refreshStatisticsAndCharts(RecordQuery query) {
+        RecordQuery effective = query == null ? new RecordQuery() : query;
         StatisticsQuery statisticsQuery = new StatisticsQuery(
-                query.getStationCode(), query.getFrom(), query.getTo());
+                effective.getStationCode(), effective.getFrom(), effective.getTo());
 
         statisticsPanel.refresh(statisticsQuery);
         piePanel.setShares(module.statisticsService().categoryShares(statisticsQuery));
         trendPanel.setRecords(currentRecords);
+    }
+
+    private void shutdownAndExit() {
+        try {
+            if (ingest != null) {
+                ingest.stop();
+            }
+        } catch (RuntimeException ignored) {
+            // 停机阶段忽略清理异常
+        }
+        try {
+            module.persistenceService().flush();
+        } catch (RuntimeException ignored) {
+            // 停机阶段忽略清理异常
+        }
+        dispose();
+        System.exit(0);
+    }
+
+    private void showRecordDetail(WaterQualityRecord record) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("站点：").append(module.stationNameResolver().apply(record.getStationCode()))
+                .append(" [").append(record.getStationCode()).append("]\n");
+        sb.append("设备：").append(record.getDeviceCode() == null ? "—" : record.getDeviceCode()).append('\n');
+        sb.append("采集时间：").append(record.getCollectTime()).append('\n');
+        sb.append("数据来源：").append(record.getSource() == null ? "—" : record.getSource().getDisplayName()).append("\n\n");
+        sb.append(String.format(Locale.ROOT, "pH：%.2f    溶解氧：%.2f mg/L    浊度：%.1f NTU%n",
+                record.getPh(), record.getDissolvedOxygen(), record.getTurbidity()));
+        sb.append(String.format(Locale.ROOT, "氨氮：%.3f mg/L    水温：%.1f ℃%n%n",
+                record.getAmmoniaNitrogen(), record.getWaterTemperature()));
+        sb.append("水质类别：").append(record.getCategory() == null ? "未判定" : record.getCategory().getDisplayName()).append('\n');
+        sb.append("是否超标：").append(record.getExceeded() == null ? "未判定" : (record.getExceeded() ? "是" : "否")).append('\n');
+        sb.append("综合评分：").append(record.getScore() == null ? "—" : String.format(Locale.ROOT, "%.2f", record.getScore())).append('\n');
+        if (!record.getExceedItems().isEmpty()) {
+            sb.append("\n超标因子明细：\n");
+            for (ExceedItem item : record.getExceedItems()) {
+                sb.append(String.format(Locale.ROOT, " - %s：实测 %.3f，界限 %.3f，超出 %.2f 倍%n",
+                        item.getIndicator() == null ? "?" : item.getIndicator().getDisplayName(),
+                        item.getActualValue(), item.getLimitValue(), item.getExceedMultiple()));
+            }
+        }
+        JOptionPane.showMessageDialog(this, sb.toString(), "监测记录详情", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void onExportStatisticsCsv() {
+        StatisticsQuery sq = new StatisticsQuery(
+                lastValidQuery.getStationCode(), lastValidQuery.getFrom(), lastValidQuery.getTo());
+        List<StationStatistics> stats = module.statisticsService().stationStatistics(sq);
+        if (stats.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "当前没有可导出的统计数据", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        chooseAndExport("statistics.csv", path -> module.csvExporter().exportStatistics(path, stats));
+    }
+
+    private void onExportAlertsCsv() {
+        List<AlertRecord> alerts = module.alarmEngine().query(new AlertQuery());
+        if (alerts.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "当前没有可导出的告警记录", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        chooseAndExport("alerts.csv", path -> module.csvExporter().exportAlerts(path, alerts));
+    }
+
+    private void onExportRankingCsv() {
+        StatisticsQuery sq = new StatisticsQuery(
+                lastValidQuery.getStationCode(), lastValidQuery.getFrom(), lastValidQuery.getTo());
+        List<RankingItem> ranking = module.rankingService()
+                .rank(module.statisticsService().stationScores(sq));
+        if (ranking.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "当前没有可导出的排名数据", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        chooseAndExport("ranking.csv", path -> module.csvExporter().exportRanking(path, ranking));
+    }
+
+    @FunctionalInterface
+    private interface ExportAction {
+        void run(Path file) throws IOException;
+    }
+
+    private void chooseAndExport(String defaultName, ExportAction action) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File(defaultName));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        try {
+            action.run(chooser.getSelectedFile().toPath());
+            JOptionPane.showMessageDialog(this, "导出成功：\n"
+                            + chooser.getSelectedFile().getAbsolutePath(),
+                    "完成", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "导出失败：" + e.getMessage(),
+                    "错误", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     // ---------------------------------------------------------------------

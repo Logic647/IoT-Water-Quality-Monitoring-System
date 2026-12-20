@@ -88,16 +88,20 @@ public class WaterQualityStandard {
     }
 
     public void setClassLimits(Map<WaterQualityClass, Map<Indicator, IndicatorLimit>> classLimits) {
-        if (classLimits == null) {
-            this.classLimits = new EnumMap<>(WaterQualityClass.class);
-            return;
-        }
         Map<WaterQualityClass, Map<Indicator, IndicatorLimit>> copy =
                 new EnumMap<>(WaterQualityClass.class);
-        classLimits.forEach((waterQualityClass, limits) ->
-                copy.put(waterQualityClass, limits == null
-                        ? new EnumMap<>(Indicator.class)
-                        : new EnumMap<>(limits)));
+        if (classLimits != null) {
+            classLimits.forEach((waterQualityClass, limits) -> {
+                if (waterQualityClass == null) {
+                    return;
+                }
+                EnumMap<Indicator, IndicatorLimit> limitCopy = new EnumMap<>(Indicator.class);
+                if (limits != null) {
+                    limitCopy.putAll(limits);
+                }
+                copy.put(waterQualityClass, limitCopy);
+            });
+        }
         this.classLimits = copy;
     }
 }

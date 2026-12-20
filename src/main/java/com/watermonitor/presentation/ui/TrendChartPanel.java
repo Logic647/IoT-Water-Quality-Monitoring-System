@@ -20,8 +20,10 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 单站点指标趋势图（自定义 Java2D，不依赖第三方图表库）。
@@ -77,6 +79,14 @@ public final class TrendChartPanel extends JPanel {
 
         private static final DateTimeFormatter LABEL_TIME =
                 DateTimeFormatter.ofPattern("MM-dd HH:mm");
+
+        private static final Color[] SERIES_COLORS = {
+                new Color(30, 90, 200),
+                new Color(20, 145, 95),
+                new Color(145, 70, 195),
+                new Color(215, 130, 25),
+                new Color(0, 145, 175)
+        };
 
         ChartCanvas() {
             setBackground(Color.WHITE);
@@ -158,27 +168,36 @@ public final class TrendChartPanel extends JPanel {
             long maxTime = sorted.get(sorted.size() - 1).getCollectTime().toEpochSecond(ZoneOffset.UTC);
             long timeRange = Math.max(1, maxTime - minTime);
 
-            // 曲线
-            g.setColor(new Color(30, 90, 200));
-            g.setStroke(new BasicStroke(2f));
-            int previousX = -1;
-            int previousY = -1;
+            // 按站点分组画折线，避免多站混在一条折线上来回跳
+            Map<String, List<WaterQualityRecord>> byStation = new LinkedHashMap<>();
             for (WaterQualityRecord record : sorted) {
-                double value = record.valueOf(indicator);
-                int x = left + (int) Math.round(
-                        (record.getCollectTime().toEpochSecond(ZoneOffset.UTC) - minTime)
-                                * (double) plotWidth / timeRange);
-                int y = top + (int) Math.round((max - value) / (max - min) * plotHeight);
-                if (previousX >= 0) {
-                    // 线段统一蓝色；点再按是否超标变色
-                    g.setColor(new Color(30, 90, 200));
-                    g.drawLine(previousX, previousY, x, y);
+                String code = record.getStationCode() == null ? "未知站点" : record.getStationCode();
+                byStation.computeIfAbsent(code, key -> new ArrayList<>()).add(record);
+            }
+
+            g.setStroke(new BasicStroke(2f));
+            int seriesIndex = 0;
+            for (Map.Entry<String, List<WaterQualityRecord>> entry : byStation.entrySet()) {
+                Color lineColor = SERIES_COLORS[seriesIndex % SERIES_COLORS.length];
+                seriesIndex++;
+                int previousX = -1;
+                int previousY = -1;
+                for (WaterQualityRecord record : entry.getValue()) {
+                    double value = record.valueOf(indicator);
+                    int x = left + (int) Math.round(
+                            (record.getCollectTime().toEpochSecond(ZoneOffset.UTC) - minTime)
+                                    * (double) plotWidth / timeRange);
+                    int y = top + (int) Math.round((max - value) / (max - min) * plotHeight);
+                    if (previousX >= 0) {
+                        g.setColor(lineColor);
+                        g.drawLine(previousX, previousY, x, y);
+                    }
+                    boolean indicatorExceeded = isIndicatorExceeded(record, indicator);
+                    g.setColor(indicatorExceeded ? new Color(200, 40, 40) : lineColor);
+                    g.fillOval(x - 3, y - 3, 6, 6);
+                    previousX = x;
+                    previousY = y;
                 }
-                g.setColor(Boolean.TRUE.equals(record.getExceeded())
-                        ? new Color(200, 40, 40) : new Color(30, 90, 200));
-                g.fillOval(x - 3, y - 3, 6, 6);
-                previousX = x;
-                previousY = y;
             }
 
             // 标题
@@ -187,6 +206,9 @@ public final class TrendChartPanel extends JPanel {
             String title = indicator.getDisplayName();
             if (!indicator.getUnit().isBlank()) {
                 title += "（" + indicator.getUnit() + "）";
+            }
+            if (byStation.size() > 1) {
+                title += " · 多站点对比";
             }
             g.drawString(title, left, 18);
 
@@ -199,10 +221,33 @@ public final class TrendChartPanel extends JPanel {
             g.drawString(last, left + plotWidth - lastWidth, top + plotHeight + 18);
 
             // 图例
+            int lx = left;
+            int ly = top + plotHeight + 35;
             g.setColor(new Color(200, 40, 40));
-            g.fillOval(left, top + plotHeight + 28, 7, 7);
+            g.fillOval(lx, ly - 7, 7, 7);
             g.setColor(Color.DARK_GRAY);
-            g.drawString("红点=超标", left + 12, top + plotHeight + 35);
+            g.drawString("红点=该指标超标", lx + 11, ly);
+            lx += 108;
+            int idx = 0;
+            for (String code : byStation.keySet()) {
+                if (lx > left + plotWidth - 70) {
+                    break;
+                }
+                g.setColor(SERIES_COLORS[idx % SERIES_COLORS.length]);
+                g.fillRect(lx, ly - 7, 10, 4);
+                g.setColor(Color.DARK_GRAY);
+                g.drawString(code, lx + 14, ly);
+                lx += g.getFontMetrics().stringWidth(code) + 24;
+                idx++;
+            }
+        }
+
+        private boolean isIndicatorExceeded(WaterQualityRecord record, Indicator indicator) {
+            if (!record.getExceedItems().isEmpty()) {
+                return record.getExceedItems().stream()
+                        .anyMatch(item -> item.getIndicator() == indicator);
+            }
+            return Boolean.TRUE.equals(record.getExceeded());
         }
 
         private void drawCentered(Graphics2D g, String text, int width, int height) {

@@ -57,7 +57,11 @@ if [[ ! -f /etc/docker/daemon.json ]]; then
   mkdir -p /etc/docker
   cat > /etc/docker/daemon.json <<'JSON'
 {
-  "registry-mirrors": ["https://docker.mirrors.ustc.edu.cn", "https://hub-mirror.c.163.com"],
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://docker.1ms.run",
+    "https://docker.1panel.live"
+  ],
   "log-driver": "json-file",
   "log-opts": { "max-size": "50m", "max-file": "3" }
 }
@@ -86,7 +90,7 @@ $DC up -d
 
 log "等待 EMQX 就绪（最多 120 秒）..."
 for i in $(seq 1 24); do
-  if docker exec emqx /opt/emqx/bin/emqx ctl status >/dev/null 2>&1; then
+  if docker exec emqx curl -fsS -m 5 http://127.0.0.1:18083/status >/dev/null 2>&1; then
     READY=1; break
   fi
   sleep 5

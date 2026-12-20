@@ -136,16 +136,23 @@ public final class ManualEntryDialog extends JDialog {
                     parse(temperatureField, Indicator.WATER_TEMPERATURE));
             result.setSource(DataSource.SIM);
             dispose();
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "指标值必须是数字",
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
                     "输入错误", JOptionPane.WARNING_MESSAGE);
         }
     }
 
+    /** 只做数值合法性校验；物理量程由 DataIngestService/MessageParser 统一按 E04 拦截并记日志。 */
     private double parse(JTextField field, Indicator indicator) {
-        double value = Double.parseDouble(field.getText().trim());
-        if (!indicator.inPhysicalRange(value)) {
-            throw new NumberFormatException(indicator.getDisplayName() + " 超出物理量程");
+        String raw = field.getText().trim();
+        double value;
+        try {
+            value = Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(indicator.getDisplayName() + " 必须是数字：" + raw);
+        }
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException(indicator.getDisplayName() + " 不能为 NaN 或无穷大");
         }
         return value;
     }

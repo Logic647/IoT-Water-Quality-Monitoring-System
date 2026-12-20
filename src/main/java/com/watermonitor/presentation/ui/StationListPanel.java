@@ -36,6 +36,7 @@ public final class StationListPanel extends JPanel {
 
     private final DefaultListModel<StationRow> model = new DefaultListModel<>();
     private final JList<StationRow> list = new JList<>(model);
+    private boolean updating;
     private Consumer<String> onStationSelected = code -> {
     };
 
@@ -46,7 +47,7 @@ public final class StationListPanel extends JPanel {
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setCellRenderer(new StationCellRenderer());
         list.addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
+            if (!updating && !event.getValueIsAdjusting()) {
                 StationRow row = list.getSelectedValue();
                 if (row != null) {
                     onStationSelected.accept(row.stationCode());
@@ -98,21 +99,28 @@ public final class StationListPanel extends JPanel {
             }
         }
 
-        // 离线在前，同状态按名称/编号升序
+        // 离线在前，同状态按最后上报时间升序（契约 §5.5），再按站点编号升序
         rows.sort(Comparator.comparing(StationRow::online)
-                .thenComparing(row -> row.name() == null ? "" : row.name()));
+                .thenComparing(StationRow::lastReportTime,
+                        Comparator.nullsFirst(LocalDateTime::compareTo))
+                .thenComparing(row -> row.stationCode() == null ? "" : row.stationCode()));
 
         String selected = getSelectedStationCode();
-        model.clear();
-        rows.forEach(model::addElement);
+        updating = true;
+        try {
+            model.clear();
+            rows.forEach(model::addElement);
 
-        if (selected != null) {
-            for (int i = 0; i < model.size(); i++) {
-                if (selected.equals(model.get(i).stationCode())) {
-                    list.setSelectedIndex(i);
-                    break;
+            if (selected != null) {
+                for (int i = 0; i < model.size(); i++) {
+                    if (selected.equals(model.get(i).stationCode())) {
+                        list.setSelectedIndex(i);
+                        break;
+                    }
                 }
             }
+        } finally {
+            updating = false;
         }
     }
 

@@ -1,6 +1,9 @@
-# 默认忽略的文件
-/shelf/
-/workspace.xml
+# IDE 本机文件（不要提交团队共享仓库）
+.idea/shelf/
+.idea/workspace.xml
+.idea/dataSources.local.xml
+.idea/dataSources/
+.idea/dictionaries/
 # Markdown 个人设置
 /markdown.xml
 # 基于编辑器的 HTTP 客户端请求

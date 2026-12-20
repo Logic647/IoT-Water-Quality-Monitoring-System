@@ -44,6 +44,12 @@ public final class ScoreRankingComparator implements Comparator<StationScore> {
     /** 无状态单例，可直接用于 {@code list.sort(ScoreRankingComparator.INSTANCE)}。 */
     public static final ScoreRankingComparator INSTANCE = new ScoreRankingComparator();
 
+    /** 排序与并列规则说明（供界面、月报与接口统一展示，对应任务书功能 10）。 */
+    public static final String RULE_DESCRIPTION =
+            "排序规则：按综合评分降序排列，无有效评分的站点排最后；"
+                    + "名次仅由评分决定，同分并列且后续名次跳号（1、2、2、4）；"
+                    + "同分展示顺序按参与评分数降序、站点编号升序。";
+
     private ScoreRankingComparator() {
     }
 

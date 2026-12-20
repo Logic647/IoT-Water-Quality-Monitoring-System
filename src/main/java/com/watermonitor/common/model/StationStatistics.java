@@ -105,8 +105,10 @@ public class StationStatistics {
     }
 
     public void setIndicatorStatistics(Map<Indicator, IndicatorStatistic> indicatorStatistics) {
-        this.indicatorStatistics = indicatorStatistics == null
-                ? new EnumMap<>(Indicator.class)
-                : new EnumMap<>(indicatorStatistics);
+        EnumMap<Indicator, IndicatorStatistic> copy = new EnumMap<>(Indicator.class);
+        if (indicatorStatistics != null) {
+            copy.putAll(indicatorStatistics);
+        }
+        this.indicatorStatistics = copy;
     }
 }
