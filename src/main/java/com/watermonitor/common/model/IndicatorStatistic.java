@@ -7,22 +7,24 @@ package com.watermonitor.common.model;
  */
 public class IndicatorStatistic {
 
-    private Indicator indicator;
-    private double average;
-    private double max;
-    private double min;
-    private int sampleCount;
+    private Indicator indicator;  // 是哪个指标的统计
+    private double average;       // 平均值
+    private double max;           // 最大值
+    private double min;           // 最小值
+    private int sampleCount;      // 样本数
 
+    /** 无参构造：供反序列化用。 */
     public IndicatorStatistic() {
     }
 
+    /** 全参构造：填好一个指标的统计结果。 */
     public IndicatorStatistic(Indicator indicator, double average, double max,
                               double min, int sampleCount) {
-        this.indicator = indicator;
-        this.average = average;
-        this.max = max;
-        this.min = min;
-        this.sampleCount = sampleCount;
+        this.indicator = indicator; // 指标
+        this.average = average;     // 均值
+        this.max = max;             // 最大值
+        this.min = min;             // 最小值
+        this.sampleCount = sampleCount; // 样本数
     }
 
     public Indicator getIndicator() {

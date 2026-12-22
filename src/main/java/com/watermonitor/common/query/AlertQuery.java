@@ -14,12 +14,13 @@ import java.time.LocalDateTime;
  */
 public class AlertQuery {
 
-    private String stationCode;
-    private AlertLevel level;
-    private AlertStatus status;
-    private LocalDateTime from;
-    private LocalDateTime to;
+    private String stationCode;    // 按站点编号过滤（null=不限）
+    private AlertLevel level;      // 按告警等级过滤（null=不限）
+    private AlertStatus status;    // 按告警状态过滤（null=不限）
+    private LocalDateTime from;    // 触发时间起（闭区间，null=不限）
+    private LocalDateTime to;      // 触发时间止（闭区间，null=不限）
 
+    /** 无参构造：所有条件默认"不限"。 */
     public AlertQuery() {
     }
 

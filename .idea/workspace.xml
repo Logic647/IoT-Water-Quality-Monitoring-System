@@ -4,15 +4,18 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/三人分工方案.md" beforeDir="false" />
-    </list>
+    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="B2" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
   </component>
   <component name="Git.Settings">
     <option name="PUSH_TAGS">
@@ -38,66 +41,66 @@
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/Logic647/IoT-Water-Quality-Monitoring-System.git&quot;,
-    &quot;accountId&quot;: &quot;42b3d620-8192-4a81-bd65-8f60af2a1155&quot;
+    &quot;accountId&quot;: &quot;df7c9c49-a725-48e8-a095-ff544f649a6f&quot;
   }
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0" />
-      <entry key="S60" value="1.0" />
-      <entry key="M2" value="1.0" />
-      <entry key="M5" value="1.0000000000055518" />
-      <entry key="M10" value="1.0000096925134112" />
-      <entry key="M15" value="1.0011682414387268" />
-      <entry key="M30" value="1.1408851298691194" />
-      <entry key="H1" value="2.5474786663392446" />
-      <entry key="H2" value="6.128951349857673" />
-      <entry key="H4" value="10.337630419341092" />
-      <entry key="D1" value="16.384377420278106" />
-      <entry key="W1" value="17.75920230512776" />
-    </decayedCancelled>
-    <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="0.0" />
-      <entry key="M5" value="0.0" />
-      <entry key="M10" value="0.0" />
-      <entry key="M15" value="0.0" />
-      <entry key="M30" value="0.0" />
-      <entry key="H1" value="0.0" />
-      <entry key="H2" value="0.0" />
-      <entry key="H4" value="0.0" />
-      <entry key="D1" value="0.0" />
-      <entry key="W1" value="0.0" />
+      <entry key="S2" value="4.950079915733277E-251" />
+      <entry key="S5" value="7.548225814684452E-101" />
+      <entry key="S10" value="8.688052609580848E-51" />
+      <entry key="S30" value="2.0557682167648106E-17" />
+      <entry key="S60" value="4.534058024292158E-9" />
+      <entry key="M2" value="6.733541433964862E-5" />
+      <entry key="M5" value="0.021443586039426612" />
+      <entry key="M10" value="0.14643770595653516" />
+      <entry key="M15" value="0.27814603255602055" />
+      <entry key="M30" value="0.6013465477584381" />
+      <entry key="H1" value="1.8494900829740606" />
+      <entry key="H2" value="5.222240874329651" />
+      <entry key="H4" value="9.542372469237145" />
+      <entry key="D1" value="16.167238211462614" />
+      <entry key="W1" value="17.72538696537478" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000048217891635" />
+      <entry key="S2" value="1.0468599751707692" />
+      <entry key="S5" value="1.2939820551811825" />
+      <entry key="S10" value="1.5422011206011867" />
+      <entry key="S30" value="1.8154302226635926" />
+      <entry key="S60" value="1.9030406362441807" />
+      <entry key="M2" value="1.9626142807306635" />
+      <entry key="M5" value="2.6619239187490082" />
+      <entry key="M10" value="4.788640533786138" />
+      <entry key="M15" value="6.516499580740419" />
+      <entry key="M30" value="9.344338134303216" />
+      <entry key="H1" value="11.381893707240302" />
+      <entry key="H2" value="12.608767908184895" />
+      <entry key="H4" value="13.2824950431792" />
+      <entry key="D1" value="13.87725425801673" />
+      <entry key="W1" value="13.982385831472486" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9075191553171609" />
-      <entry key="MS500" value="0.9807790039885513" />
-      <entry key="S2" value="0.9951597218200828" />
-      <entry key="S5" value="0.9980610700524115" />
-      <entry key="S10" value="0.9990300646389034" />
-      <entry key="S30" value="0.9996765836260931" />
-      <entry key="S60" value="0.9998382787361629" />
-      <entry key="M2" value="0.9999191360985962" />
-      <entry key="M5" value="0.9999676536602784" />
-      <entry key="M10" value="0.9999935178979721" />
-      <entry key="M15" value="1.0011573531946727" />
-      <entry key="M30" value="1.140873313291725" />
-      <entry key="H1" value="2.5474405965380993" />
-      <entry key="H2" value="6.128891311191602" />
-      <entry key="H4" value="10.337576289115859" />
-      <entry key="D1" value="16.384362622163895" />
-      <entry key="W1" value="17.759200003441112" />
+      <entry key="MS100" value="7.252919809348885E-20" />
+      <entry key="MS500" value="1.5039354252332495E-4" />
+      <entry key="S2" value="0.14686279924107276" />
+      <entry key="S5" value="0.6800714634953001" />
+      <entry key="S10" value="1.1592109389003007" />
+      <entry key="S30" value="1.665264126763493" />
+      <entry key="S60" value="1.8246907385055187" />
+      <entry key="M2" value="1.922545580998077" />
+      <entry key="M5" value="2.6648574164535304" />
+      <entry key="M10" value="4.922375833208782" />
+      <entry key="M15" value="6.784356906191662" />
+      <entry key="M30" value="9.939069802049685" />
+      <entry key="H1" value="13.227529646469389" />
+      <entry key="H2" value="17.828888074181044" />
+      <entry key="H4" value="22.823739981769187" />
+      <entry key="D1" value="30.04429198929372" />
+      <entry key="W1" value="31.707743786984693" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -105,33 +108,40 @@
   &quot;fromUser&quot;: false
 }</component>
   <component name="ProjectId" id="3MiUQnZg0Mck538TAdKyeycu6nO" />
+  <component name="ProjectLevelVcsManager">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Git.Working.Tree.Tab.closed.by.user&quot;: &quot;closed&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;Logic&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;H:/桌面/物联网水质监测系统&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;vcs.Git&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Git.Working.Tree.Tab.closed.by.user": "closed",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "Branch__yang",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "D:/学习/java实践/分支",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "模块",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.2",
+    "settings.editor.selected.configurable": "vcs.Git"
   }
-}</component>
+}]]></component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-30f59d01ecdd-20b81b3600b3-intellij.indexing.shared.core-IU-263.8311.190" />
-        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-IU-263.8311.190" />
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10315.125" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10315.125" />
       </set>
     </attachedChunks>
   </component>
@@ -163,6 +173,7 @@
     <MESSAGE value="1" />
     <MESSAGE value="2" />
     <MESSAGE value="fix" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix" />
+    <MESSAGE value="B2" />
+    <option name="LAST_COMMIT_MESSAGE" value="B2" />
   </component>
 </project>

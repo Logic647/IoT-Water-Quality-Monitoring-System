@@ -10,27 +10,30 @@ import java.util.Map;
  */
 public class StationStatistics {
 
-    private String stationCode;
-    private String stationName;
-    private int totalCount;
-    private int exceedCount;
-    private double exceedRate;
+    private String stationCode;              // 站点编号
+    private String stationName;              // 站点名称
+    private int totalCount;                  // 监测总条数
+    private int exceedCount;                 // 超标条数
+    private double exceedRate;               // 超标率（0~1）
+    // 各指标的统计结果（均值、最大值等）
     private Map<Indicator, IndicatorStatistic> indicatorStatistics =
             new EnumMap<>(Indicator.class);
 
+    /** 无参构造：供反序列化用。 */
     public StationStatistics() {
     }
 
+    /** 全参构造：填好站点统计的基础字段。 */
     public StationStatistics(String stationCode, String stationName, int totalCount,
                              int exceedCount, double exceedRate) {
-        this.stationCode = stationCode;
-        this.stationName = stationName;
-        this.totalCount = totalCount;
-        this.exceedCount = exceedCount;
-        this.exceedRate = exceedRate;
+        this.stationCode = stationCode; // 站点编号
+        this.stationName = stationName; // 站点名称
+        this.totalCount = totalCount;   // 总条数
+        this.exceedCount = exceedCount; // 超标条数
+        this.exceedRate = exceedRate;   // 超标率
     }
 
-    /** 超标率 = 超标条数 / 监测总条数；总条数为 0 时返回 0。 */
+    /** 超标率 = 超标条数 / 监测总条数；总条数为 0 时返回 0（防止除零）。 */
     public static double calculateExceedRate(int totalCount, int exceedCount) {
         return totalCount == 0 ? 0.0 : (double) exceedCount / totalCount;
     }

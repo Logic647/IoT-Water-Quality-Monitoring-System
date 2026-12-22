@@ -7,17 +7,19 @@ package com.watermonitor.common.model;
  */
 public class ExceedFactorStatistic {
 
-    private Indicator indicator;
-    private int count;
-    private double ratio;
+    private Indicator indicator;  // 哪个超标因子
+    private int count;            // 该因子触发超标的记录条数
+    private double ratio;         // 占全部超标记录的比例（0~1）
 
+    /** 无参构造：供反序列化用。 */
     public ExceedFactorStatistic() {
     }
 
+    /** 全参构造：填好一个超标因子的统计。 */
     public ExceedFactorStatistic(Indicator indicator, int count, double ratio) {
-        this.indicator = indicator;
-        this.count = count;
-        this.ratio = ratio;
+        this.indicator = indicator; // 因子
+        this.count = count;         // 条数
+        this.ratio = ratio;         // 比例
     }
 
     public Indicator getIndicator() {
