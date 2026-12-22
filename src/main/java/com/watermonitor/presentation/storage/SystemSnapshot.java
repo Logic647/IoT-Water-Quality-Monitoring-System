@@ -44,13 +44,14 @@ import java.util.List;
  */
 public class SystemSnapshot {
 
-    private List<WaterStation> stations = new ArrayList<>();
-    private List<SamplingDevice> devices = new ArrayList<>();
-    private List<WaterQualityRecord> records = new ArrayList<>();
-    private List<WaterQualityStandard> standards = new ArrayList<>();
-    private List<AlertRecord> alerts = new ArrayList<>();
-    private List<DisposalRecord> disposals = new ArrayList<>();
+    private List<WaterStation> stations = new ArrayList<>();          // 全部站点档案
+    private List<SamplingDevice> devices = new ArrayList<>();         // 全部采样设备
+    private List<WaterQualityRecord> records = new ArrayList<>();     // 全部监测记录
+    private List<WaterQualityStandard> standards = new ArrayList<>(); // 全部标准配置
+    private List<AlertRecord> alerts = new ArrayList<>();             // 全部告警记录
+    private List<DisposalRecord> disposals = new ArrayList<>();       // 全部处置记录
 
+    /** 无参构造：创建一个空快照（各列表为空）。 */
     public SystemSnapshot() {
     }
 
@@ -102,7 +103,8 @@ public class SystemSnapshot {
         this.disposals = copy(disposals);
     }
 
+    /** 把传入的列表复制一份再保存（防御性拷贝，防止外部改动影响快照）。 */
     private static <T> List<T> copy(List<T> source) {
-        return source == null ? new ArrayList<>() : new ArrayList<>(source);
+        return source == null ? new ArrayList<>() : new ArrayList<>(source); // 空则给空列表，否则拷贝
     }
 }

@@ -29,13 +29,15 @@ public enum Indicator {
     /** 水温，℃。 */
     WATER_TEMPERATURE("waterTemperature", "水温", "℃", -5.0, 60.0, 1);
 
-    private final String jsonField;
-    private final String displayName;
-    private final String unit;
-    private final double physicalMin;
-    private final double physicalMax;
-    private final int scale;
+    // 每个枚举常量的参数顺序：报文字段名, 中文显示名, 单位, 物理量程下限, 物理量程上限, 小数位
+    private final String jsonField;    // 报文里的 JSON 字段名（如 "ph"）
+    private final String displayName;  // 中文显示名（如 "pH 值"）
+    private final String unit;         // 计量单位（如 "mg/L"，pH 无量纲为空）
+    private final double physicalMin;  // 传感器物理量程下限
+    private final double physicalMax;  // 传感器物理量程上限
+    private final int scale;           // 建议保留的小数位数
 
+    /** 枚举构造：为每个指标填充以上属性。 */
     Indicator(String jsonField, String displayName, String unit,
               double physicalMin, double physicalMax, int scale) {
         this.jsonField = jsonField;
@@ -71,15 +73,15 @@ public enum Indicator {
         return scale;
     }
 
-    /** 实测值是否落在物理量程闭区间内。 */
+    /** 实测值是否落在物理量程闭区间内（含等于上下限）。 */
     public boolean inPhysicalRange(double value) {
         return value >= physicalMin && value <= physicalMax;
     }
 
-    /** 按报文字段名查找指标，字段名大小写敏感。 */
+    /** 按报文字段名查找指标，字段名大小写敏感。找不到返回空的 Optional。 */
     public static Optional<Indicator> fromJsonField(String jsonField) {
-        return Arrays.stream(values())
-                .filter(indicator -> indicator.jsonField.equals(jsonField))
-                .findFirst();
+        return Arrays.stream(values())                                  // 遍历所有指标枚举
+                .filter(indicator -> indicator.jsonField.equals(jsonField)) // 找字段名相等的
+                .findFirst();                                           // 取第一个（唯一）
     }
 }

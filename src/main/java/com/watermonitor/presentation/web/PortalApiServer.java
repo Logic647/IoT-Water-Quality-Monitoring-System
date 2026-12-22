@@ -36,6 +36,7 @@ import com.watermonitor.ingest.manual.ManualEntryRequest;
 import com.watermonitor.integration.B3CModule;
 import com.watermonitor.integration.LocalDemoAdapters;
 import com.watermonitor.judge.standard.IndicatorLimit;
+import com.watermonitor.judge.standard.StandardConfigService;
 import com.watermonitor.judge.standard.WaterQualityStandard;
 import com.watermonitor.presentation.storage.JsonMapperFactory;
 import com.watermonitor.presentation.storage.StorageLayout;
@@ -75,6 +76,7 @@ public final class PortalApiServer {
     private final Path staticRoot;
     private final B3CModule module;
     private final StationArchiveService stationArchive;
+    private final StandardConfigService standardConfig;
     private final DataIngestService ingest;
     private final ObjectMapper mapper = JsonMapperFactory.create();
     private final List<OutputStream> sseClients = new CopyOnWriteArrayList<>();
@@ -86,7 +88,7 @@ public final class PortalApiServer {
                            B3CModule module,
                            StationArchiveService stationArchive,
                            DataIngestService ingest) {
-        this("127.0.0.1", port, staticRoot, module, stationArchive, ingest);
+        this("127.0.0.1", port, staticRoot, module, stationArchive, null, ingest);
     }
 
     public PortalApiServer(String bindHost,
@@ -95,11 +97,22 @@ public final class PortalApiServer {
                            B3CModule module,
                            StationArchiveService stationArchive,
                            DataIngestService ingest) {
+        this(bindHost, port, staticRoot, module, stationArchive, null, ingest);
+    }
+
+    public PortalApiServer(String bindHost,
+                           int port,
+                           Path staticRoot,
+                           B3CModule module,
+                           StationArchiveService stationArchive,
+                           StandardConfigService standardConfig,
+                           DataIngestService ingest) {
         this.bindHost = (bindHost == null || bindHost.isBlank()) ? "127.0.0.1" : bindHost.trim();
         this.port = port;
         this.staticRoot = Objects.requireNonNull(staticRoot, "staticRoot 不能为空").toAbsolutePath().normalize();
         this.module = Objects.requireNonNull(module, "module 不能为空");
         this.stationArchive = stationArchive;
+        this.standardConfig = standardConfig;
         this.ingest = Objects.requireNonNull(ingest, "ingest 不能为空");
         bindRealtimeEvents();
     }
@@ -527,23 +540,29 @@ public final class PortalApiServer {
         if (!requireMethod(ex, "GET")) {
             return;
         }
-        Map<Indicator, Double> defaultWeights = new EnumMap<>(Indicator.class);
-        defaultWeights.put(Indicator.PH, 0.20);
-        defaultWeights.put(Indicator.DISSOLVED_OXYGEN, 0.25);
-        defaultWeights.put(Indicator.TURBIDITY, 0.15);
-        defaultWeights.put(Indicator.AMMONIA_NITROGEN, 0.30);
-        defaultWeights.put(Indicator.WATER_TEMPERATURE, 0.10);
+        Map<Indicator, Double> weights = module.judgeService().getWeights();
+        if (weights == null || weights.isEmpty()) {
+            weights = new EnumMap<>(Indicator.class);
+            weights.put(Indicator.PH, 0.20);
+            weights.put(Indicator.DISSOLVED_OXYGEN, 0.25);
+            weights.put(Indicator.TURBIDITY, 0.15);
+            weights.put(Indicator.AMMONIA_NITROGEN, 0.30);
+            weights.put(Indicator.WATER_TEMPERATURE, 0.10);
+        }
 
-        Map<WaterBodyType, WaterQualityStandard> defaults = LocalDemoAdapters.defaultStandards();
+        Map<WaterBodyType, WaterQualityStandard> standards = standardsByType();
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Map.Entry<WaterBodyType, WaterQualityStandard> e : defaults.entrySet()) {
-            WaterQualityStandard std = e.getValue();
+        for (WaterBodyType type : WaterBodyType.values()) {
+            WaterQualityStandard std = standards.get(type);
+            if (std == null) {
+                continue;
+            }
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("waterBodyType", e.getKey().name());
-            item.put("waterBodyTypeLabel", e.getKey().getDisplayName());
+            item.put("waterBodyType", type.name());
+            item.put("waterBodyTypeLabel", type.getDisplayName());
             item.put("evaluationClass", std.getEvaluationClass().name());
             item.put("evaluationClassLabel", std.getEvaluationClass().getDisplayName());
-            item.put("weights", defaultWeights);
+            item.put("weights", weights);
             Map<String, Object> limits = new LinkedHashMap<>();
             for (Indicator ind : Indicator.values()) {
                 IndicatorLimit lim = std.evaluationLimit(ind);
@@ -560,6 +579,22 @@ public final class PortalApiServer {
             out.add(item);
         }
         sendJson(ex, 200, out);
+    }
+
+    /** 优先读取 B2 正式标准配置服务；未注入时退回内置演示标准（兼容旧测试构造）。 */
+    private Map<WaterBodyType, WaterQualityStandard> standardsByType() {
+        Map<WaterBodyType, WaterQualityStandard> map = new EnumMap<>(WaterBodyType.class);
+        if (standardConfig != null) {
+            for (WaterQualityStandard standard : standardConfig.findAll()) {
+                if (standard != null && standard.getWaterBodyType() != null) {
+                    map.put(standard.getWaterBodyType(), standard);
+                }
+            }
+        }
+        if (map.isEmpty()) {
+            map.putAll(LocalDemoAdapters.defaultStandards());
+        }
+        return map;
     }
 
     private void handleParseIssues(HttpExchange ex) throws IOException {
@@ -828,7 +863,13 @@ public final class PortalApiServer {
         if (st == null || st.getWaterBodyType() == null) {
             return map;
         }
-        WaterQualityStandard std = LocalDemoAdapters.defaultStandards().get(st.getWaterBodyType());
+        WaterQualityStandard std = null;
+        if (standardConfig != null) {
+            std = standardConfig.findStandard(st.getWaterBodyType()).orElse(null);
+        }
+        if (std == null) {
+            std = LocalDemoAdapters.defaultStandards().get(st.getWaterBodyType());
+        }
         if (std == null) {
             return map;
         }

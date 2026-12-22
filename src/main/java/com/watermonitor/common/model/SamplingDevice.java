@@ -15,18 +15,20 @@ import java.util.Optional;
  */
 public class SamplingDevice {
 
-    private String deviceCode;
-    private String stationCode;
-    private Map<Indicator, MeasurementRange> ranges = new EnumMap<>(Indicator.class);
-    private int reportIntervalSeconds = 60;
+    private String deviceCode;                                              // 设备编号（建议 DEV-站点号-序号）
+    private String stationCode;                                             // 所属站点编号
+    private Map<Indicator, MeasurementRange> ranges = new EnumMap<>(Indicator.class); // 各指标量程
+    private int reportIntervalSeconds = 60;                                 // 上报周期（秒），默认60
 
+    /** 无参构造：供反序列化用。 */
     public SamplingDevice() {
     }
 
+    /** 构造：指定设备编号、所属站点、上报周期。 */
     public SamplingDevice(String deviceCode, String stationCode, int reportIntervalSeconds) {
-        this.deviceCode = deviceCode;
-        this.stationCode = stationCode;
-        this.reportIntervalSeconds = reportIntervalSeconds;
+        this.deviceCode = deviceCode;                 // 设备编号
+        this.stationCode = stationCode;               // 所属站点
+        this.reportIntervalSeconds = reportIntervalSeconds; // 上报周期
     }
 
     public String getDeviceCode() {
@@ -59,11 +61,12 @@ public class SamplingDevice {
 
     /** 登记单个指标的量程。 */
     public void putRange(Indicator indicator, MeasurementRange range) {
-        ranges.put(indicator, range);
+        ranges.put(indicator, range);   // 存入"指标→量程"映射
     }
 
+    /** 查某指标的量程，可能为空 Optional。 */
     public Optional<MeasurementRange> findRange(Indicator indicator) {
-        return Optional.ofNullable(ranges.get(indicator));
+        return Optional.ofNullable(ranges.get(indicator));  // 包成 Optional 防 null
     }
 
     /** 上报周期，单位秒，默认 60 s。 */

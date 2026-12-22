@@ -13,14 +13,15 @@ import java.util.Optional;
  */
 public enum WaterBodyType {
 
-    RIVER("RV", "河道"),
-    LAKE("LK", "湖泊"),
-    RESERVOIR("RS", "水库"),
-    DRINKING_WATER_SOURCE("DW", "饮用水源地");
+    RIVER("RV", "河道"),                       // 河道
+    LAKE("LK", "湖泊"),                        // 湖泊
+    RESERVOIR("RS", "水库"),                   // 水库
+    DRINKING_WATER_SOURCE("DW", "饮用水源地"); // 饮用水源地
 
-    private final String code;
-    private final String displayName;
+    private final String code;          // 代号（用于站点命名约定，如 RV）
+    private final String displayName;   // 中文显示名
 
+    /** 枚举构造：填代号与中文名。 */
     WaterBodyType(String code, String displayName) {
         this.code = code;
         this.displayName = displayName;
@@ -34,9 +35,10 @@ public enum WaterBodyType {
         return displayName;
     }
 
+    /** 按代号（忽略大小写）反查水体类型，找不到返回空 Optional。 */
     public static Optional<WaterBodyType> fromCode(String code) {
-        return Arrays.stream(values())
-                .filter(type -> type.code.equalsIgnoreCase(code))
-                .findFirst();
+        return Arrays.stream(values())                                   // 遍历所有类型
+                .filter(type -> type.code.equalsIgnoreCase(code))        // 代号相符（忽略大小写）
+                .findFirst();                                            // 取第一个
     }
 }

@@ -25,8 +25,9 @@ public enum SimulationScenario {
     /** 停止上报，用于验证离线判定与置顶。 */
     STOP_REPORTING("停止上报");
 
-    private final String displayName;
+    private final String displayName;   // 中文显示名
 
+    /** 枚举构造：填中文显示名。 */
     SimulationScenario(String displayName) {
         this.displayName = displayName;
     }

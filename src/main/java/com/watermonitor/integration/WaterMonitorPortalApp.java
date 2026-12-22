@@ -1,7 +1,10 @@
 package com.watermonitor.integration;
 
+import com.watermonitor.archive.DeviceArchiveServiceImpl;
+import com.watermonitor.archive.StationArchiveServiceImpl;
 import com.watermonitor.common.exception.MqttConnectionException;
 import com.watermonitor.common.model.SamplingDevice;
+import com.watermonitor.common.model.WaterBodyType;
 import com.watermonitor.common.model.WaterStation;
 import com.watermonitor.ingest.DataIngestServiceImpl;
 import com.watermonitor.ingest.monitor.OnlineMonitorImpl;
@@ -9,6 +12,10 @@ import com.watermonitor.ingest.mqtt.MqttConfig;
 import com.watermonitor.ingest.mqtt.MqttSubscriber;
 import com.watermonitor.ingest.mqtt.MqttSubscriberImpl;
 import com.watermonitor.ingest.parse.MessageParserImpl;
+import com.watermonitor.judge.DefaultJudgeService;
+import com.watermonitor.judge.standard.DefaultStandards;
+import com.watermonitor.judge.standard.InMemoryStandardConfigService;
+import com.watermonitor.judge.standard.WaterQualityStandard;
 import com.watermonitor.presentation.storage.SystemSnapshot;
 import com.watermonitor.presentation.web.PortalApiServer;
 
@@ -17,8 +24,10 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * 物联网水质监测系统 · 成员 C 正式汇总展示主入口（纯业务消费与展示端，完全不含模拟器代码）。
@@ -41,10 +50,14 @@ public final class WaterMonitorPortalApp {
         boolean mqttEnabled = Boolean.parseBoolean(envOrProp("MQTT_ENABLED", props, "mqtt.enabled", "false"));
         int expectedIntervalSec = parseInt(envOrProp("STATION_INTERVAL_SECONDS", props, "station.intervalSeconds", "10"), 10);
 
-        // 1. B1 / B2 联调适配器（同学合并正式 B1/B2 后直接替换这两个实例即可）
-        LocalDemoAdapters.DemoStationArchive stationArchive = new LocalDemoAdapters.DemoStationArchive();
-        LocalDemoAdapters.DemoJudgeAdapter judgeService =
-                new LocalDemoAdapters.DemoJudgeAdapter(stationArchive, LocalDemoAdapters.defaultStandards());
+        // 1. 正式 B1 档案服务 + B2 标准/判定服务
+        StationArchiveServiceImpl stationArchive = new StationArchiveServiceImpl();
+        DeviceArchiveServiceImpl deviceArchive = new DeviceArchiveServiceImpl(stationArchive);
+        stationArchive.setDeviceArchive(deviceArchive);
+        InMemoryStandardConfigService standardConfig = new InMemoryStandardConfigService();
+        DefaultJudgeService judgeService = new DefaultJudgeService();
+        judgeService.setStationArchive(stationArchive);
+        judgeService.setStandardConfig(standardConfig);
 
         // 2. B3 + C 模块加载历史持久化数据
         B3CModule b3c = new B3CModule(
@@ -54,22 +67,56 @@ public final class WaterMonitorPortalApp {
         SystemSnapshot snapshot = b3c.load();
 
         // 仅初始化站点/设备/标准基础档案（绝不在此伪造监测记录；监测数据完全由外部 EMQX/模拟后台/人工录入产生）
-        if (snapshot.getStations().isEmpty()) {
-            List<WaterStation> defaults = LocalDemoAdapters.defaultStations();
-            stationArchive.restore(defaults);
-            List<SamplingDevice> devices = new ArrayList<>();
-            for (WaterStation s : defaults) {
-                devices.add(new SamplingDevice("DEV-" + s.getStationCode().substring(3) + "-01",
-                        s.getStationCode(), expectedIntervalSec));
-            }
-            snapshot.setStations(defaults);
-            snapshot.setDevices(devices);
-            snapshot.setStandards(new ArrayList<>(LocalDemoAdapters.defaultStandards().values()));
-            b3c.saveAll(snapshot);
-        } else {
-            stationArchive.restore(snapshot.getStations());
+        boolean dirty = false;
+
+        List<WaterStation> stations = snapshot.getStations();
+        if (stations == null || stations.isEmpty()) {
+            stations = LocalDemoAdapters.defaultStations();
+            dirty = true;
         }
-        b3c.bindPersistenceListeners(stationArchive, null, null);
+        for (WaterStation station : stations) {
+            stationArchive.addStation(station);
+        }
+
+        List<SamplingDevice> devices = snapshot.getDevices();
+        if (devices == null || devices.isEmpty()) {
+            devices = new ArrayList<>();
+            for (WaterStation station : stations) {
+                devices.add(new SamplingDevice(
+                        "DEV-" + station.getStationCode().substring(3) + "-01",
+                        station.getStationCode(), expectedIntervalSec));
+            }
+            dirty = true;
+        }
+        for (SamplingDevice device : devices) {
+            deviceArchive.addDevice(device);
+        }
+
+        List<WaterQualityStandard> standards = new ArrayList<>(
+                snapshot.getStandards() == null ? List.of() : snapshot.getStandards());
+        Set<WaterBodyType> configuredTypes = EnumSet.noneOf(WaterBodyType.class);
+        for (WaterQualityStandard standard : standards) {
+            if (standard != null && standard.getWaterBodyType() != null) {
+                configuredTypes.add(standard.getWaterBodyType());
+            }
+        }
+        for (WaterBodyType type : WaterBodyType.values()) {
+            if (!configuredTypes.contains(type)) {
+                standards.add(DefaultStandards.forBodyType(type));
+                dirty = true;
+            }
+        }
+        for (WaterQualityStandard standard : standards) {
+            standardConfig.saveStandard(standard);
+        }
+
+        if (dirty) {
+            snapshot.setStations(stations);
+            snapshot.setDevices(devices);
+            snapshot.setStandards(standards);
+            b3c.saveAll(snapshot);
+        }
+        b3c.bindPersistenceListeners(stationArchive, deviceArchive, standardConfig);
 
         // 3. 成员 A 纯消费端接入（解析器 + 在线监控 + 可选 MQTT 订阅；simulator = null）
         MessageParserImpl parser = new MessageParserImpl();
@@ -106,7 +153,8 @@ public final class WaterMonitorPortalApp {
         }
 
         // 4. 启动 C 业务展示 API 与 React 静态服务
-        PortalApiServer portalServer = new PortalApiServer(bindHost, port, staticRoot, b3c, stationArchive, ingest);
+        PortalApiServer portalServer = new PortalApiServer(
+                bindHost, port, staticRoot, b3c, stationArchive, standardConfig, ingest);
         portalServer.start();
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

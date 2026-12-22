@@ -9,10 +9,10 @@ package com.watermonitor.ingest.mqtt;
  */
 public class MqttConfig {
 
-    private String brokerUrl = "tcp://121.199.68.192:1883";
-    private String clientId = "app-water";
-    private String username;
-    private String password;
+    private String brokerUrl = "tcp://121.199.68.192:1883"; // 服务器地址（tcp://IP:端口）
+    private String clientId = "app-water";                 // 客户端唯一 ID
+    private String username;                               // 登录用户名（为空则不填）
+    private String password;                               // 登录密码（为空则不填）
 
     /** 主程序订阅主题，单级通配只收一层站点编号。 */
     private String topicFilter = "water/+/quality";
@@ -23,8 +23,8 @@ public class MqttConfig {
     /** 客户端 Clean Start，应用重启不拉取历史积压。 */
     private boolean cleanSession = true;
 
-    private int keepAliveSeconds = 60;
-    private int connectionTimeoutSeconds = 10;
+    private int keepAliveSeconds = 60;            // 心跳间隔（秒），定时告诉服务器"我还在"
+    private int connectionTimeoutSeconds = 10;    // 连接超时（秒）
 
     /** 指数退避重连上限，秒。 */
     private int maxReconnectDelaySeconds = 60;

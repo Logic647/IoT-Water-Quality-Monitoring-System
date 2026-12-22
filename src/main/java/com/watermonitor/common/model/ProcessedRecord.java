@@ -15,20 +15,22 @@ import java.util.List;
  */
 public class ProcessedRecord {
 
-    private WaterQualityRecord record;
-    private JudgeResult judgeResult;
-    private List<AlertRecord> newAlerts = new ArrayList<>();
-    private LocalDateTime processedAt;
+    private WaterQualityRecord record;                      // 原始监测记录
+    private JudgeResult judgeResult;                        // 该记录的判定结果
+    private List<AlertRecord> newAlerts = new ArrayList<>(); // 本条新产生的告警（可能为空）
+    private LocalDateTime processedAt;                      // 处理完成时间
 
+    /** 无参构造：供反序列化用。 */
     public ProcessedRecord() {
     }
 
+    /** 全参构造：组装一条"已处理记录"事件。 */
     public ProcessedRecord(WaterQualityRecord record, JudgeResult judgeResult,
                            List<AlertRecord> newAlerts, LocalDateTime processedAt) {
-        this.record = record;
-        this.judgeResult = judgeResult;
-        this.newAlerts = newAlerts == null ? new ArrayList<>() : new ArrayList<>(newAlerts);
-        this.processedAt = processedAt;
+        this.record = record;            // 原始记录
+        this.judgeResult = judgeResult;  // 判定结果
+        this.newAlerts = newAlerts == null ? new ArrayList<>() : new ArrayList<>(newAlerts); // 新告警，空则空表
+        this.processedAt = processedAt;  // 处理时间
     }
 
     public WaterQualityRecord getRecord() {

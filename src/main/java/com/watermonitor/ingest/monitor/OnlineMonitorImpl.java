@@ -109,16 +109,15 @@ public final class OnlineMonitorImpl implements OnlineMonitor {
             return;
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        LocalDateTime reportTime = record.getCollectTime() == null ? now : record.getCollectTime();
         String code = record.getStationCode();
 
         StationOnlineStatus changedSnapshot = null;
         synchronized (this) {
             StationOnlineStatus status = statuses.computeIfAbsent(code,
                     key -> new StationOnlineStatus(key, key, null, 60, false));
-            if (status.getLastReportTime() == null || !reportTime.isBefore(status.getLastReportTime())) {
-                status.setLastReportTime(reportTime);
-            }
+            // 在线状态按“服务端收到上报的时间”更新，而不是报文 collectTime：
+            // 历史补传/设备时钟偏差不应把站点误判为在线或离线。
+            status.setLastReportTime(now);
             boolean shouldBeOnline = !status.shouldBeOffline(now);
             if (status.isOnline() != shouldBeOnline) {
                 status.setOnline(shouldBeOnline);

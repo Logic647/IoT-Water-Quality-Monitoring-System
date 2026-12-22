@@ -25,67 +25,70 @@ public class WaterQualityRecord {
 
     // ---------- 报文原始字段 ----------
 
-    private String msgId;
-    private String stationCode;
-    private String deviceCode;
-    private LocalDateTime collectTime;
-    private DataSource source = DataSource.DEVICE;
+    private String msgId;            // 报文编号（唯一标识一条消息）
+    private String stationCode;      // 站点编号（与 Topic 第二段一致，如 S001）
+    private String deviceCode;                    // 设备编号（产生这条数据的采样设备）
+    private LocalDateTime collectTime;            // 采集时间（报文里的采集时刻）
+    private DataSource source = DataSource.DEVICE; // 数据来源：默认来自设备，手动录入时改为手动
 
-    private double ph;
-    private double dissolvedOxygen;
-    private double turbidity;
-    private double ammoniaNitrogen;
-    private double waterTemperature;
+    private double ph;                // pH 值（应在 0~14 之间）
+    private double dissolvedOxygen;   // 溶解氧（mg/L，应在 0~20 之间）
+    private double turbidity;         // 浊度（NTU，≥0）
+    private double ammoniaNitrogen;   // 氨氮浓度（mg/L）
+    private double waterTemperature;  // 水温（℃）
 
     // ---------- B2 判定结果（可为空） ----------
 
-    private WaterQualityClass category;
-    private Boolean exceeded;
-    private List<ExceedItem> exceedItems = new ArrayList<>();
-    private Double score;
+    private WaterQualityClass category;               // 判定出的水质类别（未判定为 null）
+    private Boolean exceeded;                         // 是否超标（未判定为 null，不能用 false 代替"未判定"）
+    private List<ExceedItem> exceedItems = new ArrayList<>(); // 超标因子明细列表（不超标时为空列表）
+    private Double score;                             // 综合评分 0~100，越高越好（未判定为 null）
 
+    /** 无参构造：供 JSON 反序列化 / 框架反射时创建空对象用。 */
     public WaterQualityRecord() {
     }
 
+    /** 全参构造：一次性填充一条完整记录（设备/时间/五项指标）。 */
     public WaterQualityRecord(String stationCode, String deviceCode, LocalDateTime collectTime,
                               DataSource source, double ph, double dissolvedOxygen, double turbidity,
                               double ammoniaNitrogen, double waterTemperature) {
-        this.stationCode = stationCode;
-        this.deviceCode = deviceCode;
-        this.collectTime = collectTime;
-        this.source = source == null ? DataSource.DEVICE : source;
-        this.ph = ph;
-        this.dissolvedOxygen = dissolvedOxygen;
-        this.turbidity = turbidity;
-        this.ammoniaNitrogen = ammoniaNitrogen;
-        this.waterTemperature = waterTemperature;
+        this.stationCode = stationCode;          // 站点编号
+        this.deviceCode = deviceCode;            // 设备编号
+        this.collectTime = collectTime;          // 采集时间
+        this.source = source == null ? DataSource.DEVICE : source; // 来源为空时默认按设备处理
+        this.ph = ph;                            // pH
+        this.dissolvedOxygen = dissolvedOxygen;  // 溶解氧
+        this.turbidity = turbidity;              // 浊度
+        this.ammoniaNitrogen = ammoniaNitrogen;  // 氨氮
+        this.waterTemperature = waterTemperature;// 水温
     }
 
     /**
      * 按指标取实测值，供判定规则统一遍历。
+     * 传进哪个指标枚举，就返回对应的那一项数值。
      */
     public double valueOf(Indicator indicator) {
-        return switch (indicator) {
-            case PH -> ph;
-            case DISSOLVED_OXYGEN -> dissolvedOxygen;
-            case TURBIDITY -> turbidity;
-            case AMMONIA_NITROGEN -> ammoniaNitrogen;
-            case WATER_TEMPERATURE -> waterTemperature;
+        return switch (indicator) {       // 根据指标枚举分支返回对应字段
+            case PH -> ph;                          // pH
+            case DISSOLVED_OXYGEN -> dissolvedOxygen; // 溶解氧
+            case TURBIDITY -> turbidity;            // 浊度
+            case AMMONIA_NITROGEN -> ammoniaNitrogen; // 氨氮
+            case WATER_TEMPERATURE -> waterTemperature; // 水温
         };
     }
 
     /** 五项指标值的只读视图，顺序固定为 {@link Indicator} 声明顺序。 */
     public Map<Indicator, Double> toValueMap() {
-        Map<Indicator, Double> values = new EnumMap<>(Indicator.class);
-        for (Indicator indicator : Indicator.values()) {
-            values.put(indicator, valueOf(indicator));
+        Map<Indicator, Double> values = new EnumMap<>(Indicator.class); // 按枚举类型建 Map
+        for (Indicator indicator : Indicator.values()) {  // 遍历所有指标
+            values.put(indicator, valueOf(indicator));    // 逐个填入"指标→实测值"
         }
-        return values;
+        return values;   // 返回这个映射表
     }
 
-    /** 去重键：站点编号 + 采集时间。 */
+    /** 去重键：站点编号 + 采集时间。用于判断两条记录是否重复。 */
     public String dedupKey() {
-        return stationCode + "|" + collectTime;
+        return stationCode + "|" + collectTime;  // 用竖线拼接成唯一字符串
     }
 
     public String getMsgId() {
@@ -205,24 +208,24 @@ public class WaterQualityRecord {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) {
+    public boolean equals(Object o) {          // 判断两个记录是否"相等"
+        if (this == o) {                       // 是同一个对象（地址相同）→ 直接相等
             return true;
         }
-        if (!(o instanceof WaterQualityRecord that)) {
+        if (!(o instanceof WaterQualityRecord that)) { // 不是本类型 → 不相等
             return false;
         }
-        return Objects.equals(stationCode, that.stationCode)
-                && Objects.equals(collectTime, that.collectTime);
+        return Objects.equals(stationCode, that.stationCode)   // 站点编号相同
+                && Objects.equals(collectTime, that.collectTime); // 且采集时间相同 → 视为同一条
     }
 
     @Override
-    public int hashCode() {
+    public int hashCode() {                    // 哈希值：与 equals 保持一致，用站点+时间算
         return Objects.hash(stationCode, collectTime);
     }
 
     @Override
-    public String toString() {
+    public String toString() {                 // 打印对象时显示的内容（调试用）
         return "WaterQualityRecord{" + stationCode + " @ " + collectTime
                 + ", category=" + category + ", exceeded=" + exceeded
                 + ", score=" + score + '}';

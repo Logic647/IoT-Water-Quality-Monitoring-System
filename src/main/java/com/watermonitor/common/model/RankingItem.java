@@ -18,26 +18,28 @@ package com.watermonitor.common.model;
  */
 public class RankingItem {
 
-    private int rank;
-    private String stationCode;
-    private String stationName;
-    private Double score;
-    private WaterQualityClass category;
-    private int sampleCount;
-    private boolean tied;
+    private int rank;                    // 名次（从1开始，并列时跳号）
+    private String stationCode;          // 站点编号
+    private String stationName;          // 站点名称
+    private Double score;                // 综合评分
+    private WaterQualityClass category;  // 水质类别
+    private int sampleCount;             // 样本数
+    private boolean tied;                // 是否与上一名并列
 
+    /** 无参构造：供反序列化用。 */
     public RankingItem() {
     }
 
+    /** 全参构造：填好一行排名结果。 */
     public RankingItem(int rank, String stationCode, String stationName, Double score,
                        WaterQualityClass category, int sampleCount, boolean tied) {
-        this.rank = rank;
-        this.stationCode = stationCode;
-        this.stationName = stationName;
-        this.score = score;
-        this.category = category;
-        this.sampleCount = sampleCount;
-        this.tied = tied;
+        this.rank = rank;               // 名次
+        this.stationCode = stationCode; // 站点编号
+        this.stationName = stationName; // 站点名称
+        this.score = score;             // 评分
+        this.category = category;       // 类别
+        this.sampleCount = sampleCount; // 样本数
+        this.tied = tied;               // 是否并列
     }
 
     /** 名次，从 1 开始；并列时同名次，后续名次按竞赛排名规则跳号。 */
