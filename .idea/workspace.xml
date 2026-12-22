@@ -4,50 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/rule/SingleFactorRule.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/rule/WeightedScoreRule.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/standard/JudgeServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/物联网水质监测系统.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/物联网水质监测系统.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/alert/rank/ScoreRankingComparator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/alert/rank/ScoreRankingComparator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertLevel.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertLevel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertRecord.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertRecord.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertStatus.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/AlertStatus.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/CategoryShare.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/CategoryShare.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/DataSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/DataSource.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/DisposalRecord.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/DisposalRecord.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ExceedFactorStatistic.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ExceedFactorStatistic.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ExceedItem.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ExceedItem.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/Indicator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/Indicator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/IndicatorStatistic.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/IndicatorStatistic.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/JudgeMethod.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/JudgeMethod.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/JudgeResult.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/JudgeResult.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/MeasurementRange.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/MeasurementRange.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ProcessedRecord.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/ProcessedRecord.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/RankingItem.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/RankingItem.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/SamplingDevice.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/SamplingDevice.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationOnlineStatus.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationOnlineStatus.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationScore.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationScore.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationStatistics.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/StationStatistics.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterBodyType.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterBodyType.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterQualityClass.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterQualityClass.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterQualityRecord.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterQualityRecord.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterStation.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/model/WaterStation.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/parse/ParseIssue.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/parse/ParseIssue.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/parse/ParseResult.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/parse/ParseResult.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/AlertQuery.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/AlertQuery.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/RecordQuery.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/RecordQuery.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/StatisticsQuery.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/common/query/StatisticsQuery.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/mqtt/MqttConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/mqtt/MqttConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/simulate/SimulationScenario.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/simulate/SimulationScenario.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/simulate/SimulationStationConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/ingest/simulate/SimulationStationConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/standard/IndicatorLimit.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/standard/IndicatorLimit.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/standard/WaterQualityStandard.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/judge/standard/WaterQualityStandard.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/presentation/storage/StorageLayout.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/presentation/storage/StorageLayout.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/watermonitor/presentation/storage/SystemSnapshot.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/watermonitor/presentation/storage/SystemSnapshot.java" afterDir="false" />
-    </list>
+    <list default="true" id="3d80deb4-da86-45d7-9178-a170f5e9da02" name="更改" comment="B2" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -81,12 +38,12 @@
     &quot;assignee&quot;: &quot;Logic647&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/Logic647/IoT-Water-Quality-Monitoring-System.git",
-    "accountId": "df7c9c49-a725-48e8-a095-ff544f649a6f"
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/Logic647/IoT-Water-Quality-Monitoring-System.git&quot;,
+    &quot;accountId&quot;: &quot;df7c9c49-a725-48e8-a095-ff544f649a6f&quot;
   }
-}]]></component>
+}</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="0.0" />
@@ -166,6 +123,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "Branch__yang",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/学习/java实践/分支",
     "node.js.detected.package.eslint": "true",
@@ -215,6 +173,7 @@
     <MESSAGE value="1" />
     <MESSAGE value="2" />
     <MESSAGE value="fix" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix" />
+    <MESSAGE value="B2" />
+    <option name="LAST_COMMIT_MESSAGE" value="B2" />
   </component>
 </project>

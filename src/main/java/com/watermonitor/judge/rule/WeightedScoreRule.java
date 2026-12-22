@@ -10,7 +10,9 @@ import com.watermonitor.judge.standard.IndicatorLimit;
 import com.watermonitor.judge.standard.WaterQualityStandard;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 综合评分判定策略实现（成员 B2）。
@@ -35,8 +37,55 @@ import java.util.List;
  */
 public class WeightedScoreRule implements WaterJudgeRule {
 
-    /** 综合评分权重：五项指标均等，各占 1/5（与 SingleFactorRule 保持一致，便于两法对比）。 */
+    /** 默认综合评分权重：五项指标均等，各占 1/5。 */
     private static final double WEIGHT_PER_INDICATOR = 1.0 / Indicator.values().length;
+
+    /**
+     * 当前综合评分权重（键 = 指标）。默认等权；可由 {@link #setWeights} 替换，
+     * 由 {@code DefaultJudgeService.setWeights} 转调（修复"权重设了没被用"的缺陷）。
+     */
+    private Map<Indicator, Double> weights = defaultWeights();
+
+    /** 默认权重：五项等权。 */
+    private static Map<Indicator, Double> defaultWeights() {
+        Map<Indicator, Double> map = new EnumMap<>(Indicator.class);
+        for (Indicator indicator : Indicator.values()) {
+            map.put(indicator, WEIGHT_PER_INDICATOR);
+        }
+        return map;
+    }
+
+    /**
+     * 设置综合评分权重（键为指标，值之和为 1）。
+     * 校验：非空、五项齐全、每项非负、和接近 1。
+     */
+    public void setWeights(Map<Indicator, Double> weights) {
+        if (weights == null) {
+            throw new IllegalArgumentException("权重不能为 null");
+        }
+        Map<Indicator, Double> copy = new EnumMap<>(Indicator.class);
+        double sum = 0.0;
+        for (Indicator indicator : Indicator.values()) {
+            Double w = weights.get(indicator);
+            if (w == null) {
+                throw new IllegalArgumentException("缺少指标权重：" + indicator);
+            }
+            if (w < 0) {
+                throw new IllegalArgumentException("权重不能为负：" + indicator + "=" + w);
+            }
+            copy.put(indicator, w);
+            sum += w;
+        }
+        if (Math.abs(sum - 1.0) > 1e-6) {
+            throw new IllegalArgumentException("权重之和必须为 1，当前为 " + sum);
+        }
+        this.weights = copy;
+    }
+
+    /** 当前权重的只读拷贝。 */
+    public Map<Indicator, Double> getWeights() {
+        return new EnumMap<>(weights);
+    }
 
     @Override
     public JudgeMethod method() {
@@ -51,9 +100,9 @@ public class WeightedScoreRule implements WaterJudgeRule {
             evaluationClass = WaterQualityClass.III;   // 兜底
         }
 
-        // 2) 逐项算单项分，并按等权累加得到综合评分
+        // 2) 逐项算单项分，并按当前权重累加得到综合评分
         double sum = 0.0;
-        int counted = 0;
+        double weightSum = 0.0;
         for (Indicator indicator : Indicator.values()) {
             double value = record.valueOf(indicator);
             IndicatorLimit limit = standard.evaluationLimit(indicator);   // 评价类别下该指标界限
@@ -66,10 +115,11 @@ public class WeightedScoreRule implements WaterJudgeRule {
                 double multiple = limit.exceedMultiple(value);   // 超出倍数（≥0）
                 part = Math.max(0.0, 100.0 - multiple * 100.0);  // 超出越多扣越多，最低 0
             }
-            sum += part * WEIGHT_PER_INDICATOR;     // 等权累加
-            counted++;
+            double w = weights.getOrDefault(indicator, WEIGHT_PER_INDICATOR);   // 当前权重
+            sum += part * w;             // 按权重累加
+            weightSum += w;
         }
-        double score = counted == 0 ? 0.0 : sum;    // 综合评分（0~100）
+        double score = weightSum == 0.0 ? 0.0 : sum;    // 综合评分（0~100）
 
         // 3) 综合评分 → 映射回水质类别（这是综合评分法与单因子法的核心区别）
         WaterQualityClass category = scoreToClass(score);
