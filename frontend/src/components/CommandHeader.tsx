@@ -42,9 +42,6 @@ export function CommandHeader({
         </div>
         <div style={{ minWidth: 0 }}>
           <h1 className="cmd-title">智慧流域水质物联网监控指挥中心</h1>
-          <p className="cmd-sub">
-            A 接入监控 · B 档案判定与分级预警 · C 统计汇总与决策大屏（只读业务展示端）
-          </p>
         </div>
       </div>
 
