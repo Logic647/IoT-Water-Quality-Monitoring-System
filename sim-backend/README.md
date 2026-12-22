@@ -6,6 +6,25 @@
 
 ### 1. 阿里云服务器部署（直连本机 EMQX，替代 Node-RED `inj-demo`）
 
+#### 一键部署（推荐，含本机 Portal 改连 EMQX）
+
+在仓库根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\deploy-sim-backend.ps1
+```
+
+脚本会弹出密码框输入服务器 root SSH 密码（不保存），然后自动完成：
+
+1. 读取并验证 `/root/emqx-credentials.txt` 中的 `water-sim` / `water-app` 密码（不显示密码）；
+2. 上传 `sim-backend` 到 `/opt/water-sim`，构建并启动 `water-sim-backend` 容器（`MQTT` 模式直连本机 `127.0.0.1:1883`）；
+3. 配置 nginx `:8445` 反代并复用现有 Basic Auth（`/etc/nginx/.htpasswd-water`）；
+4. 禁用 Node-RED 的 `inj-demo`，避免与模拟后台重复发数；
+5. 写本机 `config/app.properties`（已被 `.gitignore` 忽略），开启 `mqtt.enabled=true` 直连 `121.199.68.192:1883`。
+
+> 若外网访问 `https://logic-yjb.top:8445/` 返回 000，请在阿里云轻量防火墙放行 TCP 8445（保持已有 8443/8444 规则）。
+> 单独手动部署步骤：
+
 ```bash
 # 在服务器 /opt/water-sim/ 目录：
 cat > .env << 'EOF'
