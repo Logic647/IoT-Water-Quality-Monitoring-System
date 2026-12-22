@@ -35,3 +35,6 @@ __pycache__/
 /data/
 /logs/
 *.log
+
+# Portal 部署时生成的密钥环境文件（若存在）
+deploy/portal/.env

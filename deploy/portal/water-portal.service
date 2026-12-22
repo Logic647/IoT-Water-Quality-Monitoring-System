@@ -1,0 +1,20 @@
+[Unit]
+Description=Water Quality Monitor Portal (A+B+C API & Web UI)
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=waterportal
+Group=waterportal
+WorkingDirectory=/opt/water-portal
+EnvironmentFile=/opt/water-portal/.env
+ExecStart=/usr/bin/java -Xms48m -Xmx160m -Dfile.encoding=UTF-8 -cp /opt/water-portal/app/classes:/opt/water-portal/app/lib/* com.watermonitor.integration.WaterMonitorPortalApp
+Restart=always
+RestartSec=5
+MemoryMax=256M
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

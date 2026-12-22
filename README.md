@@ -39,3 +39,13 @@
 - 使用 `sim-backend/Dockerfile` 与 `sim-backend/docker-compose.yml`（`mem_limit: 160m`，`network_mode: host`），以 `water-sim` 身份直连宿主机 EMQX `127.0.0.1:1883`；
 - 配合 `sim-backend/nginx-water-sim.conf` 通过 HTTPS + Basic Auth 暴露模拟后台，上线后禁用 Node-RED 演示节点 `inj-demo`；
 - 业务展示端通过 `config/app.properties`（复制自 `config/app.properties.example`）开启 `mqtt.enabled=true` 即可从公网 EMQX `121.199.68.192:1883`（需在阿里云放行 TCP 1883）实时消费数据。
+
+## 公网访问（已部署到阿里云服务器）
+
+- **展示系统**：<https://water.logic-yjb.top/> （nginx 443 反代本机 `127.0.0.1:18080` 的 `water-portal` systemd 服务，Basic Auth 用户 `water`，密码见服务器 `/root/emqx-dashboard-web.txt`）
+- **模拟后台控制台**：<https://logic-yjb.top:8445/>
+- **更新展示系统部署**（在仓库根目录执行，会弹窗输入服务器 root SSH 密码）：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\deploy\deploy-portal.ps1
+  ```
+  服务器文件位于 `/opt/water-portal`，数据位于 `/opt/water-portal/data`；服务日志：`journalctl -u water-portal -f`。
