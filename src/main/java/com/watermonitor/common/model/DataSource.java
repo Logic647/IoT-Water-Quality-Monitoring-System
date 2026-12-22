@@ -15,9 +15,10 @@ public enum DataSource {
     /** 真实设备上报。 */
     DEVICE("DEVICE", "设备");
 
-    private final String code;
-    private final String displayName;
+    private final String code;          // 代号（如 SIM / DEVICE）
+    private final String displayName;   // 中文显示名
 
+    /** 枚举构造：填代号与中文名。 */
     DataSource(String code, String displayName) {
         this.code = code;
         this.displayName = displayName;

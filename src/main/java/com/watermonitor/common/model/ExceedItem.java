@@ -14,22 +14,24 @@ package com.watermonitor.common.model;
  */
 public class ExceedItem {
 
-    private Indicator indicator;
-    private double actualValue;
-    private double limitValue;
-    private double exceedMultiple;
-    private WaterQualityClass limitClass;
+    private Indicator indicator;          // 哪个指标超标（如 pH、氨氮）
+    private double actualValue;           // 实测值
+    private double limitValue;            // 被突破的界限值
+    private double exceedMultiple;        // 超出倍数（超出多少，算法见类注释）
+    private WaterQualityClass limitClass; // 对照的评价类别（如Ⅲ类）
 
+    /** 无参构造：供反序列化用。 */
     public ExceedItem() {
     }
 
+    /** 全参构造：一次性填好一项超标明细。 */
     public ExceedItem(Indicator indicator, double actualValue, double limitValue,
                       double exceedMultiple, WaterQualityClass limitClass) {
-        this.indicator = indicator;
-        this.actualValue = actualValue;
-        this.limitValue = limitValue;
-        this.exceedMultiple = exceedMultiple;
-        this.limitClass = limitClass;
+        this.indicator = indicator;         // 指标
+        this.actualValue = actualValue;     // 实测值
+        this.limitValue = limitValue;       // 界限值
+        this.exceedMultiple = exceedMultiple; // 超出倍数
+        this.limitClass = limitClass;       // 评价类别
     }
 
     public Indicator getIndicator() {

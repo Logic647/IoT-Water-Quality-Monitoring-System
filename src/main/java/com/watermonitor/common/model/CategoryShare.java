@@ -7,17 +7,19 @@ package com.watermonitor.common.model;
  */
 public class CategoryShare {
 
-    private WaterQualityClass category;
-    private int count;
-    private double ratio;
+    private WaterQualityClass category;  // 水质类别
+    private int count;                   // 该类别记录条数
+    private double ratio;                // 占比（0~1）
 
+    /** 无参构造：供反序列化用。 */
     public CategoryShare() {
     }
 
+    /** 全参构造：填好一个类别的占比。 */
     public CategoryShare(WaterQualityClass category, int count, double ratio) {
-        this.category = category;
-        this.count = count;
-        this.ratio = ratio;
+        this.category = category; // 类别
+        this.count = count;       // 条数
+        this.ratio = ratio;       // 占比
     }
 
     public WaterQualityClass getCategory() {

@@ -10,20 +10,22 @@ package com.watermonitor.ingest.simulate;
  */
 public class SimulationStationConfig {
 
-    private String stationCode;
-    private String deviceCode;
-    private int reportIntervalSeconds = 60;
-    private SimulationScenario scenario = SimulationScenario.NORMAL;
+    private String stationCode;                                 // 模拟站点编号
+    private String deviceCode;                                  // 模拟设备编号
+    private int reportIntervalSeconds = 60;                     // 上报周期（秒），默认60
+    private SimulationScenario scenario = SimulationScenario.NORMAL; // 场景，默认正常
 
+    /** 无参构造：供反序列化用。 */
     public SimulationStationConfig() {
     }
 
+    /** 全参构造：配置一个模拟站点（场景为空默认正常）。 */
     public SimulationStationConfig(String stationCode, String deviceCode,
                                    int reportIntervalSeconds, SimulationScenario scenario) {
-        this.stationCode = stationCode;
-        this.deviceCode = deviceCode;
-        this.reportIntervalSeconds = reportIntervalSeconds;
-        this.scenario = scenario == null ? SimulationScenario.NORMAL : scenario;
+        this.stationCode = stationCode;                 // 站点编号
+        this.deviceCode = deviceCode;                   // 设备编号
+        this.reportIntervalSeconds = reportIntervalSeconds; // 上报周期
+        this.scenario = scenario == null ? SimulationScenario.NORMAL : scenario; // 场景空→正常
     }
 
     public String getStationCode() {

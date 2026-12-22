@@ -13,14 +13,15 @@ import java.time.LocalDateTime;
  */
 public class RecordQuery {
 
-    private String stationCode;
-    private LocalDateTime from;
-    private LocalDateTime to;
-    private WaterQualityClass category;
-    private Boolean exceeded;
-    private Integer limit;
-    private int offset;
+    private String stationCode;          // 按站点编号过滤（null=不限）
+    private LocalDateTime from;          // 起始时间（闭区间，null=不限）
+    private LocalDateTime to;            // 结束时间（闭区间，null=不限）
+    private WaterQualityClass category;  // 按水质类别过滤（null=不限）
+    private Boolean exceeded;            // 按是否超标过滤（null=全部，true=仅超标，false=仅达标）
+    private Integer limit;               // 最大返回条数（null=不限）
+    private int offset;                  // 跳过前多少条（分页用）
 
+    /** 无参构造：所有条件默认为"不限"。 */
     public RecordQuery() {
     }
 

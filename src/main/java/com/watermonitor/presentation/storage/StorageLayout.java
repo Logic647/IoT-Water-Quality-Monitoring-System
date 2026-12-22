@@ -27,20 +27,23 @@ import java.time.format.DateTimeFormatter;
  */
 public final class StorageLayout {
 
+    // 默认数据目录：程序运行目录下的 data 文件夹
     public static final Path DEFAULT_DATA_DIRECTORY = Path.of("data");
 
-    public static final String STATIONS_FILE = "stations.json";
-    public static final String DEVICES_FILE = "devices.json";
-    public static final String RECORDS_FILE = "records.jsonl";
-    public static final String STANDARDS_FILE = "standards.json";
-    public static final String ALERTS_FILE = "alerts.json";
-    public static final String DISPOSALS_FILE = "disposals.json";
+    public static final String STATIONS_FILE = "stations.json";   // 站点档案文件
+    public static final String DEVICES_FILE = "devices.json";     // 设备档案文件
+    public static final String RECORDS_FILE = "records.jsonl";    // 监测记录文件（一行一条，只追加）
+    public static final String STANDARDS_FILE = "standards.json"; // 标准配置文件
+    public static final String ALERTS_FILE = "alerts.json";       // 告警记录文件
+    public static final String DISPOSALS_FILE = "disposals.json"; // 处置记录文件
 
+    // 时间格式统一用 "年-月-日 时:分:秒"
     public static final String DATE_TIME_PATTERN = "yyyy-MM-dd HH:mm:ss";
     public static final DateTimeFormatter DATE_TIME_FORMATTER =
             DateTimeFormatter.ofPattern(DATE_TIME_PATTERN);
-    public static final Charset CHARSET = StandardCharsets.UTF_8;
+    public static final Charset CHARSET = StandardCharsets.UTF_8; // 编码统一 UTF-8
 
+    /** 私有构造：本类是常量工具类，不允许实例化。 */
     private StorageLayout() {
     }
 }

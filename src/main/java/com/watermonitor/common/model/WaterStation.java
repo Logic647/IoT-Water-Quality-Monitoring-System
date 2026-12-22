@@ -11,24 +11,26 @@ import java.util.Objects;
  */
 public class WaterStation {
 
-    private String stationCode;
-    private String stationName;
-    private String location;
-    private WaterBodyType waterBodyType;
-    private String basin;
-    private String responsiblePerson;
+    private String stationCode;              // 站点编号（全局唯一）
+    private String stationName;              // 站点名称
+    private String location;                 // 站点位置
+    private WaterBodyType waterBodyType;     // 水体类型（决定用哪套水质标准）
+    private String basin;                    // 所属流域
+    private String responsiblePerson;        // 责任人
 
+    /** 无参构造：供反序列化用。 */
     public WaterStation() {
     }
 
+    /** 全参构造：一次性创建一个完整站点档案。 */
     public WaterStation(String stationCode, String stationName, String location,
                         WaterBodyType waterBodyType, String basin, String responsiblePerson) {
-        this.stationCode = stationCode;
-        this.stationName = stationName;
-        this.location = location;
-        this.waterBodyType = waterBodyType;
-        this.basin = basin;
-        this.responsiblePerson = responsiblePerson;
+        this.stationCode = stationCode;             // 站点编号
+        this.stationName = stationName;             // 名称
+        this.location = location;                   // 位置
+        this.waterBodyType = waterBodyType;         // 水体类型
+        this.basin = basin;                         // 流域
+        this.responsiblePerson = responsiblePerson; // 责任人
     }
 
     public String getStationCode() {
@@ -80,7 +82,7 @@ public class WaterStation {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(Object o) {          // 站点是否"相等"：只看站点编号
         if (this == o) {
             return true;
         }
@@ -91,12 +93,12 @@ public class WaterStation {
     }
 
     @Override
-    public int hashCode() {
+    public int hashCode() {                    // 哈希值：用站点编号算，与 equals 保持一致
         return Objects.hashCode(stationCode);
     }
 
     @Override
-    public String toString() {
+    public String toString() {                 // 打印对象时显示的内容
         return "WaterStation{" + stationCode + ", " + stationName + '}';
     }
 }

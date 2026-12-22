@@ -15,8 +15,9 @@ public enum JudgeMethod {
     /** 综合评分：按界限归一化、加权求和后映射类别。 */
     WEIGHTED_SCORE("综合评分");
 
-    private final String displayName;
+    private final String displayName;   // 中文显示名
 
+    /** 枚举构造：填中文显示名。 */
     JudgeMethod(String displayName) {
         this.displayName = displayName;
     }

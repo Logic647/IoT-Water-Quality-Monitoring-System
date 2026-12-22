@@ -13,8 +13,9 @@ public enum AlertLevel {
     /** 同一站点连续 3 条数据超标触发。 */
     SEVERE("严重告警");
 
-    private final String displayName;
+    private final String displayName;   // 中文显示名
 
+    /** 枚举构造：填中文显示名。 */
     AlertLevel(String displayName) {
         this.displayName = displayName;
     }

@@ -14,34 +14,36 @@ import java.util.List;
  */
 public class JudgeResult {
 
-    private String stationCode;
-    private LocalDateTime collectTime;
-    private JudgeMethod judgeMethod;
-    private WaterQualityClass category;
-    private boolean exceeded;
-    private List<ExceedItem> exceedItems = new ArrayList<>();
-    private Double score;
-    private String standardName;
-    private WaterQualityClass evaluationClass;
-    private LocalDateTime judgeTime;
+    private String stationCode;                       // 站点编号
+    private LocalDateTime collectTime;                // 采集时间（与原始记录对应）
+    private JudgeMethod judgeMethod;                  // 采用的判定方式（单因子 / 综合评分）
+    private WaterQualityClass category;               // 计算得到的水质类别
+    private boolean exceeded;                         // 是否超标（劣于评价类别）
+    private List<ExceedItem> exceedItems = new ArrayList<>(); // 超标因子明细（不超标时为空）
+    private Double score;                             // 综合评分 0~100，越高越好
+    private String standardName;                      // 适用的标准名称
+    private WaterQualityClass evaluationClass;        // 超标时对照的评价类别
+    private LocalDateTime judgeTime;                  // 判定发生的时间
 
+    /** 无参构造：供反序列化创建空对象用。 */
     public JudgeResult() {
     }
 
+    /** 全参构造：一次性填充一个完整判定结果，并记录判定时间。 */
     public JudgeResult(String stationCode, LocalDateTime collectTime, JudgeMethod judgeMethod,
                        WaterQualityClass category, boolean exceeded,
                        List<ExceedItem> exceedItems, Double score,
                        String standardName, WaterQualityClass evaluationClass) {
-        this.stationCode = stationCode;
-        this.collectTime = collectTime;
-        this.judgeMethod = judgeMethod;
-        this.category = category;
-        this.exceeded = exceeded;
-        this.exceedItems = exceedItems == null ? new ArrayList<>() : new ArrayList<>(exceedItems);
-        this.score = score;
-        this.standardName = standardName;
-        this.evaluationClass = evaluationClass;
-        this.judgeTime = LocalDateTime.now();
+        this.stationCode = stationCode;        // 站点编号
+        this.collectTime = collectTime;        // 采集时间
+        this.judgeMethod = judgeMethod;        // 判定方式
+        this.category = category;              // 水质类别
+        this.exceeded = exceeded;              // 是否超标
+        this.exceedItems = exceedItems == null ? new ArrayList<>() : new ArrayList<>(exceedItems); // 空则给空列表
+        this.score = score;                    // 综合评分
+        this.standardName = standardName;      // 标准名称
+        this.evaluationClass = evaluationClass;// 评价类别
+        this.judgeTime = LocalDateTime.now();  // 记录当前时间为判定时间
     }
 
     public String getStationCode() {

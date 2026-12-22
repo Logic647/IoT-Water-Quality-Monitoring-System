@@ -18,12 +18,12 @@ import java.util.List;
  */
 public class AlertRecord {
 
-    private String alertId;
-    private String stationCode;
-    private String stationName;
-    private LocalDateTime triggerTime;
-    private AlertLevel level;
-    private AlertStatus status = AlertStatus.PENDING_CONFIRM;
+    private String alertId;                              // 告警唯一编号
+    private String stationCode;                          // 发生告警的站点编号
+    private String stationName;                          // 站点名称（冗余保存，便于列表直接显示）
+    private LocalDateTime triggerTime;                   // 触发告警的时间
+    private AlertLevel level;                            // 告警等级（一般 / 严重）
+    private AlertStatus status = AlertStatus.PENDING_CONFIRM; // 告警状态，默认"待确认"
 
     /** 触发告警的监测记录快照。 */
     private WaterQualityRecord triggerRecord;
@@ -36,33 +36,35 @@ public class AlertRecord {
 
     /** 升级前的原告警 ID，一般告警为 {@code null}。 */
     private String parentAlertId;
-    private String rootAlertId;
+    private String rootAlertId;                          // 升级链最根本的那条告警 ID
 
     /** 触发时该站点连续超标的条数。 */
     private int consecutiveCount;
 
-    private LocalDateTime createTime;
-    private LocalDateTime confirmTime;
-    private String confirmedBy;
-    private DisposalRecord disposal;
+    private LocalDateTime createTime;                    // 告警创建时间
+    private LocalDateTime confirmTime;                   // 确认时间
+    private String confirmedBy;                          // 确认人
+    private DisposalRecord disposal;                     // 处置记录（处置后才有值）
 
+    /** 无参构造：供反序列化创建空对象用。 */
     public AlertRecord() {
     }
 
+    /** 全参构造：创建一条告警，并自动记录创建时间。 */
     public AlertRecord(String alertId, String stationCode, String stationName,
                        LocalDateTime triggerTime, AlertLevel level, AlertStatus status) {
-        this.alertId = alertId;
-        this.stationCode = stationCode;
-        this.stationName = stationName;
-        this.triggerTime = triggerTime;
-        this.level = level;
-        this.status = status == null ? AlertStatus.PENDING_CONFIRM : status;
-        this.createTime = LocalDateTime.now();
+        this.alertId = alertId;              // 告警编号
+        this.stationCode = stationCode;      // 站点编号
+        this.stationName = stationName;      // 站点名称
+        this.triggerTime = triggerTime;      // 触发时间
+        this.level = level;                  // 告警等级
+        this.status = status == null ? AlertStatus.PENDING_CONFIRM : status; // 状态为空默认待确认
+        this.createTime = LocalDateTime.now(); // 创建时间=当前时间
     }
 
     /** 是否仍未闭环（待确认或已确认）。 */
     public boolean isActive() {
-        return status != null && status != AlertStatus.DISPOSED;
+        return status != null && status != AlertStatus.DISPOSED; // 只要不是"已处置"就算未闭环
     }
 
     public String getAlertId() {

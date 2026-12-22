@@ -11,17 +11,19 @@ import java.time.LocalDateTime;
  */
 public class StatisticsQuery {
 
-    private String stationCode;
-    private LocalDateTime from;
-    private LocalDateTime to;
+    private String stationCode;    // 按站点编号过滤（null=全部站点）
+    private LocalDateTime from;    // 采集时间起（闭区间）
+    private LocalDateTime to;      // 采集时间止（闭区间）
 
+    /** 无参构造：所有条件默认"不限"。 */
     public StatisticsQuery() {
     }
 
+    /** 全参构造：指定站点与时间范围。 */
     public StatisticsQuery(String stationCode, LocalDateTime from, LocalDateTime to) {
-        this.stationCode = stationCode;
-        this.from = from;
-        this.to = to;
+        this.stationCode = stationCode; // 站点
+        this.from = from;               // 起始时间
+        this.to = to;                   // 结束时间
     }
 
     public String getStationCode() {
