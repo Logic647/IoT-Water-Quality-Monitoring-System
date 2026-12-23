@@ -98,7 +98,7 @@ public final class SimConfig {
     }
 
     public void setDefaultIntervalSeconds(int defaultIntervalSeconds) {
-        this.defaultIntervalSeconds = Math.max(1, defaultIntervalSeconds);
+        this.defaultIntervalSeconds = Math.min(3600, Math.max(1, defaultIntervalSeconds));
     }
 
     public boolean isAutoStart() {

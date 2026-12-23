@@ -4,7 +4,7 @@
 
 ## 两种典型运行方式
 
-### 1. 阿里云服务器部署（直连本机 EMQX，替代 Node-RED `inj-demo`）
+### 1. 阿里云服务器部署（直连本机 EMQX，已替代并停用旧 Node-RED 看板）
 
 #### 一键部署（推荐，含本机 Portal 改连 EMQX）
 
@@ -18,8 +18,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy\deploy-sim-backend.ps1
 
 1. 读取并验证 `/root/emqx-credentials.txt` 中的 `water-sim` / `water-app` 密码（不显示密码）；
 2. 上传 `sim-backend` 到 `/opt/water-sim`，构建并启动 `water-sim-backend` 容器（`MQTT` 模式直连本机 `127.0.0.1:1883`）；
-3. 配置 nginx `:8445` 反代并复用现有 Basic Auth（`/etc/nginx/.htpasswd-water`）；
-4. 禁用 Node-RED 的 `inj-demo`，避免与模拟后台重复发数；
+3. 配置 nginx `:8445` 反代并复用现有 Basic Auth（`/etc/nginx/.htpasswd-water` 等已有文件）；
+4. 停用旧水质监测看板（停止 `nodered` 容器并下线 nginx `water-dashboard` 的 `:8443` 站点）；
 5. 写本机 `config/app.properties`（已被 `.gitignore` 忽略），开启 `mqtt.enabled=true` 直连 `121.199.68.192:1883`。
 
 > 若外网访问 `https://logic-yjb.top:8445/` 返回 000，请在阿里云轻量防火墙放行 TCP 8445（保持已有 8443/8444 规则）。
@@ -36,7 +36,8 @@ docker compose up -d --build
 
 - 内存上限 `160m`（JVM `-Xms32m -Xmx96m`），适配 2C/1.6GB 轻量服务器。
 - 使用 `network_mode: host` 直连宿主机 `127.0.0.1:1883`，仅在 `127.0.0.1:8090` 暴露控制台，配合 `nginx-water-sim.conf` 提供 HTTPS + Basic Auth 访问。
-- 上线后请在 Node-RED 中禁用原演示节点 `inj-demo`，避免重复模拟发包。
+- 上线后旧 Node-RED 看板不再使用：`nodered` 容器保持停止、`/etc/nginx/sites-enabled/water-dashboard` 不启用。
+- 控制台页面顶部提供 **EMQX 控制台** 跳转入口（`https://logic-yjb.top:8444/`）；「报文投递通道配置」卡片内可设置 **统一上报间隔（1–3600 秒）**，通过 `POST /api/sim/interval`（`{"reportIntervalSeconds":N}`）立即应用到所有站点并重新调度定时发数；`GET /api/sim/status` 返回当前 `reportIntervalSeconds`。
 
 ### 2. 本地与 C 展示系统双进程联调（免公网 1883）
 

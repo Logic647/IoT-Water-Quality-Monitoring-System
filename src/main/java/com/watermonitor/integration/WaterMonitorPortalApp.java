@@ -16,6 +16,10 @@ import com.watermonitor.judge.DefaultJudgeService;
 import com.watermonitor.judge.standard.DefaultStandards;
 import com.watermonitor.judge.standard.InMemoryStandardConfigService;
 import com.watermonitor.judge.standard.WaterQualityStandard;
+import com.watermonitor.presentation.storage.JdbcPersistenceServiceImpl;
+import com.watermonitor.presentation.storage.PersistenceService;
+import com.watermonitor.presentation.storage.PersistenceServiceImpl;
+import com.watermonitor.presentation.storage.StorageLayout;
 import com.watermonitor.presentation.storage.SystemSnapshot;
 import com.watermonitor.presentation.web.PortalApiServer;
 
@@ -49,6 +53,7 @@ public final class WaterMonitorPortalApp {
         Path staticRoot = Path.of(envOrProp("WATER_STATIC_ROOT", props, "portal.staticRoot", "frontend/dist"));
         boolean mqttEnabled = Boolean.parseBoolean(envOrProp("MQTT_ENABLED", props, "mqtt.enabled", "false"));
         int expectedIntervalSec = parseInt(envOrProp("STATION_INTERVAL_SECONDS", props, "station.intervalSeconds", "10"), 10);
+        boolean dbEnabled = Boolean.parseBoolean(envOrProp("WATER_DB_ENABLED", props, "db.enabled", "false"));
 
         // 1. 正式 B1 档案服务 + B2 标准/判定服务
         StationArchiveServiceImpl stationArchive = new StationArchiveServiceImpl();
@@ -59,11 +64,30 @@ public final class WaterMonitorPortalApp {
         judgeService.setStationArchive(stationArchive);
         judgeService.setStandardConfig(standardConfig);
 
-        // 2. B3 + C 模块加载历史持久化数据
+        // 2. 持久化后端：db.enabled=true 时使用 MySQL（默认仍可回退本地文件）
+        PersistenceService persistence;
+        String storageLabel;
+        if (dbEnabled) {
+            String dbUrl = envOrProp("WATER_DB_URL", props, "db.url",
+                    "jdbc:mysql://127.0.0.1:3306/water?useUnicode=true&characterEncoding=utf8"
+                            + "&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+                            + "&rewriteBatchedStatements=true");
+            String dbUser = envOrProp("WATER_DB_USER", props, "db.username", "waterapp");
+            String dbPassword = envOrProp("WATER_DB_PASSWORD", props, "db.password", "");
+            JdbcPersistenceServiceImpl jdbc = new JdbcPersistenceServiceImpl(dbUrl, dbUser, dbPassword, dataDir);
+            importLegacyDataIfDbEmpty(jdbc, dataDir);
+            persistence = jdbc;
+            storageLabel = "MySQL（" + dbUrl + "）";
+        } else {
+            persistence = new PersistenceServiceImpl(dataDir);
+            storageLabel = "本地文件（" + dataDir.toAbsolutePath() + "）";
+        }
+
+        // 3. B3 + C 模块加载历史持久化数据
         B3CModule b3c = new B3CModule(
                 judgeService,
                 code -> stationArchive.findByCode(code).map(WaterStation::getStationName).orElse(code),
-                dataDir);
+                persistence);
         SystemSnapshot snapshot = b3c.load();
 
         // 仅初始化站点/设备/标准基础档案（绝不在此伪造监测记录；监测数据完全由外部 EMQX/模拟后台/人工录入产生）
@@ -118,7 +142,7 @@ public final class WaterMonitorPortalApp {
         }
         b3c.bindPersistenceListeners(stationArchive, deviceArchive, standardConfig);
 
-        // 3. 成员 A 纯消费端接入（解析器 + 在线监控 + 可选 MQTT 订阅；simulator = null）
+        // 4. 成员 A 纯消费端接入（解析器 + 在线监控 + 可选 MQTT 订阅；simulator = null）
         MessageParserImpl parser = new MessageParserImpl();
         parser.setStationValidator(stationArchive::exists);
         parser.seedDedupKeys(snapshot.getRecords());
@@ -152,7 +176,7 @@ public final class WaterMonitorPortalApp {
             onlineMonitor.start();
         }
 
-        // 4. 启动 C 业务展示 API 与 React 静态服务
+        // 5. 启动 C 业务展示 API 与 React 静态服务
         PortalApiServer portalServer = new PortalApiServer(
                 bindHost, port, staticRoot, b3c, stationArchive, standardConfig, ingest);
         portalServer.start();
@@ -168,10 +192,34 @@ public final class WaterMonitorPortalApp {
         System.out.println("   访问地址 : http://" + bindHost + ":" + portalServer.getPort() + "/");
         System.out.println("   静态目录 : " + staticRoot.toAbsolutePath());
         System.out.println("   数据目录 : " + dataDir.toAbsolutePath());
+        System.out.println("   存储后端 : " + storageLabel);
         System.out.println("   数据接入 : " + ingest.getMqttStatusMessage());
         System.out.println("============================================================");
 
         Thread.currentThread().join();
+    }
+
+    /**
+     * 首次切换到 MySQL 且库中没有任何业务数据时，把旧版本地文件（data/）中的数据导入数据库，
+     * 保证历史记录不丢失；数据库已有数据时不做任何覆盖。
+     */
+    private static void importLegacyDataIfDbEmpty(JdbcPersistenceServiceImpl db, Path dataDir) {
+        SystemSnapshot current = db.loadAll();
+        if (!current.getStations().isEmpty() || !current.getRecords().isEmpty()) {
+            return;
+        }
+        boolean hasStationFile = Files.isRegularFile(dataDir.resolve(StorageLayout.STATIONS_FILE));
+        boolean hasRecordFile = Files.isRegularFile(dataDir.resolve(StorageLayout.RECORDS_FILE));
+        if (!hasStationFile && !hasRecordFile) {
+            return;
+        }
+        SystemSnapshot legacy = new PersistenceServiceImpl(dataDir).loadAll();
+        if (legacy.getStations().isEmpty() && legacy.getRecords().isEmpty()) {
+            return;
+        }
+        db.saveAll(legacy);
+        System.out.println("[Portal] 已将本地文件历史数据导入 MySQL：站点 " + legacy.getStations().size()
+                + " 个，记录 " + legacy.getRecords().size() + " 条，告警 " + legacy.getAlerts().size() + " 条");
     }
 
     private static Properties loadProperties(Path path) {

@@ -30,7 +30,9 @@ $jars = @(
     "$m2\com\fasterxml\jackson\core\jackson-core\2.17.2\jackson-core-2.17.2.jar",
     "$m2\com\fasterxml\jackson\core\jackson-annotations\2.17.2\jackson-annotations-2.17.2.jar",
     "$m2\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.17.2\jackson-datatype-jsr310-2.17.2.jar",
-    "$m2\org\eclipse\paho\org.eclipse.paho.client.mqttv3\1.2.5\org.eclipse.paho.client.mqttv3-1.2.5.jar"
+    "$m2\org\eclipse\paho\org.eclipse.paho.client.mqttv3\1.2.5\org.eclipse.paho.client.mqttv3-1.2.5.jar",
+    "$m2\com\mysql\mysql-connector-j\8.4.0\mysql-connector-j-8.4.0.jar",
+    "$m2\com\google\protobuf\protobuf-java\3.25.1\protobuf-java-3.25.1.jar"
 )
 
 foreach ($j in $jars) {

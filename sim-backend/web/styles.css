@@ -204,6 +204,24 @@ input:focus, select:focus {
   gap: 12px;
 }
 
+.interval-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.interval-form label {
+  width: 170px;
+}
+
+.interval-form .inline-msg {
+  margin: 0 0 4px;
+}
+
 .global-ctrl {
   display: flex;
   gap: 6px;
@@ -260,6 +278,20 @@ input:focus, select:focus {
 
 .btn-warn:hover {
   background: #fde68a;
+}
+
+.btn-emqx {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+.btn-emqx:hover {
+  background: #1e40af;
+  color: #fff;
 }
 
 .table-wrap {

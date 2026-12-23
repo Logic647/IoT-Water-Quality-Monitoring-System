@@ -51,6 +51,7 @@ public final class SimAdminServer {
         server.createContext("/api/sim/start", this::handleStart);
         server.createContext("/api/sim/stop", this::handleStop);
         server.createContext("/api/sim/transport", this::handleTransport);
+        server.createContext("/api/sim/interval", this::handleInterval);
         server.createContext("/api/sim/stations", this::handleStations);
         server.createContext("/api/sim/scenario", this::handleScenario);
         server.createContext("/api/sim/publish-once", this::handlePublishOnce);
@@ -98,6 +99,7 @@ public final class SimAdminServer {
         body.put("mqttUsername", cfg.getMqttUsername());
         body.put("mqttPasswordConfigured", cfg.getMqttPassword() != null && !cfg.getMqttPassword().isBlank());
         body.put("httpRelayUrl", cfg.getHttpRelayUrl());
+        body.put("reportIntervalSeconds", cfg.getDefaultIntervalSeconds());
         body.put("totalSent", engine.getTotalSent());
         body.put("totalFailed", engine.getTotalFailed());
         body.put("stationSentCounts", engine.stationSentCounts());
@@ -156,6 +158,23 @@ public final class SimAdminServer {
                     "httpRelayUrl", cfg.getHttpRelayUrl()));
         } catch (RuntimeException e) {
             sendError(ex, 400, "传输配置无效：" + e.getMessage());
+        }
+    }
+
+    private void handleInterval(HttpExchange ex) throws IOException {
+        if (!requireMethod(ex, "POST")) {
+            return;
+        }
+        try {
+            JsonNode body = readJson(ex);
+            if (!body.has("reportIntervalSeconds") || !body.get("reportIntervalSeconds").isIntegralNumber()) {
+                throw new IllegalArgumentException("reportIntervalSeconds 必须为整数");
+            }
+            int applied = engine.setReportIntervalSeconds(body.get("reportIntervalSeconds").asInt());
+            broadcast("state", Map.of("reportIntervalSeconds", applied));
+            sendJson(ex, 200, Map.of("ok", true, "reportIntervalSeconds", applied));
+        } catch (RuntimeException e) {
+            sendError(ex, 400, "设置上报间隔失败：" + e.getMessage());
         }
     }
 

@@ -55,6 +55,9 @@ function renderStatus() {
   if (document.activeElement !== $('t-broker')) $('t-broker').value = statusData.mqttBrokerUrl || '';
   if (document.activeElement !== $('t-user')) $('t-user').value = statusData.mqttUsername || '';
   if (document.activeElement !== $('t-relay')) $('t-relay').value = statusData.httpRelayUrl || '';
+  if (document.activeElement !== $('global-interval')) {
+    $('global-interval').value = statusData.reportIntervalSeconds ?? 10;
+  }
 
   if ($('global-scenario').options.length === 0) {
     populateScenarioSelect($('global-scenario'), 'NORMAL');
@@ -208,6 +211,23 @@ function setupEvents() {
     }
   });
 
+  $('interval-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('interval-msg');
+    try {
+      const res = await api('/api/sim/interval', {
+        method: 'POST',
+        body: JSON.stringify({ reportIntervalSeconds: Number($('global-interval').value) }),
+      });
+      msg.textContent = `上报间隔已设为 ${res.reportIntervalSeconds} 秒`;
+      msg.className = 'inline-msg';
+      await refreshAll();
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'inline-msg error';
+    }
+  });
+
   $('btn-apply-global').addEventListener('click', async () => {
     await api('/api/sim/scenario', {
       method: 'POST',
@@ -308,7 +328,7 @@ function setupEvents() {
 
   $('btn-open-add-station').addEventListener('click', () => {
     $('station-form').reset();
-    $('s-interval').value = '10';
+    $('s-interval').value = String(statusData?.reportIntervalSeconds ?? 10);
     $('station-dialog').showModal();
   });
 

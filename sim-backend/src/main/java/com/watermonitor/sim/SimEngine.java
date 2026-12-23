@@ -121,6 +121,26 @@ public final class SimEngine {
         }
     }
 
+    /**
+     * 统一设置所有模拟站点的上报间隔（秒，1–3600），同时更新新建站点的默认周期；
+     * 定时发数运行中会立即按新周期重新调度各站点。
+     *
+     * @return 生效后的间隔秒数
+     */
+    public synchronized int setReportIntervalSeconds(int intervalSeconds) {
+        if (intervalSeconds < 1 || intervalSeconds > 3600) {
+            throw new IllegalArgumentException("上报间隔需在 1–3600 秒之间");
+        }
+        config.setDefaultIntervalSeconds(intervalSeconds);
+        for (SimStation s : stations.values()) {
+            s.setReportIntervalSeconds(intervalSeconds);
+            if (running) {
+                rescheduleStation(s);
+            }
+        }
+        return intervalSeconds;
+    }
+
     public synchronized void setScenario(String stationCode, SimScenario scenario) {
         Objects.requireNonNull(scenario, "scenario 不能为空");
         if ("ALL".equalsIgnoreCase(stationCode)) {

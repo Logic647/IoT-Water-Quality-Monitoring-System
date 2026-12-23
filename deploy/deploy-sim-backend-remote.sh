@@ -77,42 +77,35 @@ else
     echo "WARN: 缺少证书或可用的 htpasswd（证书=$(test -f /etc/letsencrypt/live/logic-yjb.top/fullchain.pem && echo yes || echo no)，htpasswd=${HTPASSWD:-无}），跳过 nginx 配置"
 fi
 
-echo "=== 5) 禁用 Node-RED inj-demo，避免与 sim-backend 重复发数 ==="
-if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' | grep -qx nodered; then
-    docker exec -u node-red nodered node -e '
-const fs = require("fs");
-const path = "/data/flows.json";
-try {
-  const flow = JSON.parse(fs.readFileSync(path, "utf8"));
-  let changed = false;
-  for (const node of flow) {
-    if (node && node.id === "inj-demo" && node.d !== true) {
-      node.d = true;
-      node.name = (node.name || "演示数据") + "（已禁用：sim-backend 接管）";
-      changed = true;
-    }
-  }
-  if (changed) {
-    fs.writeFileSync(path, JSON.stringify(flow));
-    console.log("inj-demo 已禁用");
-  } else {
-    console.log("inj-demo 已经是禁用/不存在");
-  }
-} catch (e) {
-  console.log("处理 flows.json 跳过：" + e.message);
-}
-' || true
-    docker restart nodered >/dev/null
-    echo "nodered 已重启"
+echo "=== 5) 停用旧水质监测看板（Node-RED）并下线 8443 入口 ==="
+if command -v docker >/dev/null 2>&1 && docker ps -a --format '{{.Names}}' | grep -qx nodered; then
+    docker stop nodered >/dev/null 2>&1 || true
+    docker update --restart=no nodered >/dev/null 2>&1 || true
+    echo "已停止 nodered 容器（旧水质监测看板不再运行）"
 else
     echo "未发现 nodered 容器，跳过"
+fi
+if [ -e /etc/nginx/sites-enabled/water-dashboard ]; then
+    rm -f /etc/nginx/sites-enabled/water-dashboard
+    if nginx -t >/tmp/water-dashboard-nginx-test.log 2>&1; then
+        systemctl reload nginx
+        echo "已下线旧看板 nginx 站点 water-dashboard（8443）"
+    else
+        echo "WARN: nginx 配置校验失败，恢复 water-dashboard 站点："
+        cat /tmp/water-dashboard-nginx-test.log
+        ln -sf /etc/nginx/sites-available/water-dashboard /etc/nginx/sites-enabled/water-dashboard
+    fi
 fi
 
 echo "=== 6) 最终状态 ==="
 echo "容器："
 docker ps --filter name=water-sim-backend --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' || true
+echo "节点："
+docker ps -a --filter name=nodered --format 'table {{.Names}}\t{{.Status}}' || true
 echo "本机 8090 探测："
 curl -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 3 http://127.0.0.1:8090/api/sim/status || true
 echo "本机 8445 探测（应为 401）："
 curl -k -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 3 https://127.0.0.1:8445/ || true
+echo "本机 8443 探测（旧看板已下线，应为 000）："
+curl -k -s -o /dev/null -w 'HTTP %{http_code}\n' --max-time 3 https://127.0.0.1:8443/ || true
 echo "=== DONE ==="

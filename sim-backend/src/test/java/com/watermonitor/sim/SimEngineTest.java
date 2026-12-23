@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class SimEngineTest {
@@ -50,7 +49,27 @@ class SimEngineTest {
     }
 
     @Test
-    void adminServerStartsAndServesStatus() throws Exception {
+    void setReportIntervalAppliesToAllStationsAndValidatesBounds() {
+        SimConfig cfg = new SimConfig();
+        cfg.setTransportMode(SimConfig.TransportMode.DRY_RUN);
+        SimEngine engine = new SimEngine(cfg);
+        engine.loadDefaultStations();
+
+        assertEquals(15, engine.setReportIntervalSeconds(15));
+        assertEquals(15, cfg.getDefaultIntervalSeconds());
+        assertTrue(engine.listStations().stream().allMatch(s -> s.getReportIntervalSeconds() == 15));
+
+        engine.setReportIntervalSeconds(25);
+        engine.loadDefaultStations();
+        assertTrue(engine.listStations().stream().allMatch(s -> s.getReportIntervalSeconds() == 25));
+
+        assertThrows(IllegalArgumentException.class, () -> engine.setReportIntervalSeconds(0));
+        assertThrows(IllegalArgumentException.class, () -> engine.setReportIntervalSeconds(3601));
+        assertEquals(25, cfg.getDefaultIntervalSeconds());
+    }
+
+    @Test
+    void adminServerStartsAndUpdatesIntervalViaApi() throws Exception {
         SimConfig cfg = new SimConfig();
         cfg.setPort(0);
         cfg.setTransportMode(SimConfig.TransportMode.DRY_RUN);
@@ -61,6 +80,32 @@ class SimEngineTest {
         server.start();
         try {
             assertTrue(server.getPort() > 0);
+            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();
+            String base = "http://127.0.0.1:" + server.getPort();
+
+            java.net.http.HttpResponse<String> ok = client.send(
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/sim/interval"))
+                            .header("Content-Type", "application/json")
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"reportIntervalSeconds\":25}"))
+                            .build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, ok.statusCode());
+            assertEquals(25, mapper.readTree(ok.body()).get("reportIntervalSeconds").asInt());
+            assertTrue(engine.listStations().stream().allMatch(s -> s.getReportIntervalSeconds() == 25));
+
+            java.net.http.HttpResponse<String> bad = client.send(
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/sim/interval"))
+                            .header("Content-Type", "application/json")
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"reportIntervalSeconds\":0}"))
+                            .build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(400, bad.statusCode());
+
+            java.net.http.HttpResponse<String> status = client.send(
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(base + "/api/sim/status")).GET().build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, status.statusCode());
+            assertEquals(25, mapper.readTree(status.body()).get("reportIntervalSeconds").asInt());
         } finally {
             server.stop();
         }

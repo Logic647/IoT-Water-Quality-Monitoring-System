@@ -24,6 +24,7 @@
     </div>
 
     <div class="topbar-actions">
+      <a class="btn btn-emqx" href="https://logic-yjb.top:8444/" target="_blank" rel="noopener noreferrer">EMQX 控制台 ↗</a>
       <button type="button" id="btn-start" class="btn btn-primary">启动定时发数</button>
       <button type="button" id="btn-stop" class="btn btn-danger">停止发数</button>
       <button type="button" id="btn-publish-all" class="btn">全站立刻发 1 轮</button>
@@ -67,6 +68,14 @@
             <button type="submit" class="btn btn-primary">应用传输配置</button>
             <span id="transport-msg" class="inline-msg" aria-live="polite"></span>
           </div>
+        </form>
+        <form id="interval-form" class="interval-form">
+          <label>
+            统一上报间隔（秒，1–3600）
+            <input type="number" id="global-interval" min="1" max="3600" step="1" value="10" required>
+          </label>
+          <button type="submit" class="btn btn-primary">应用上报间隔</button>
+          <span id="interval-msg" class="inline-msg" aria-live="polite"></span>
         </form>
       </article>
 

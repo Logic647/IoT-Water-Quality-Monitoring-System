@@ -31,7 +31,7 @@ public final class SimStation {
         this.stationName = stationName == null || stationName.isBlank() ? this.stationCode : stationName.trim();
         this.deviceCode = deviceCode == null || deviceCode.isBlank() ? "DEV-" + this.stationCode : deviceCode.trim();
         this.waterBodyHint = waterBodyHint == null ? "河道" : waterBodyHint.trim();
-        this.reportIntervalSeconds = Math.max(1, reportIntervalSeconds);
+        this.reportIntervalSeconds = Math.min(3600, Math.max(1, reportIntervalSeconds));
         this.scenario = scenario == null ? SimScenario.NORMAL : scenario;
         this.enabled = true;
     }
@@ -79,7 +79,7 @@ public final class SimStation {
     }
 
     public void setReportIntervalSeconds(int reportIntervalSeconds) {
-        this.reportIntervalSeconds = Math.max(1, reportIntervalSeconds);
+        this.reportIntervalSeconds = Math.min(3600, Math.max(1, reportIntervalSeconds));
     }
 
     public SimScenario getScenario() {

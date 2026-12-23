@@ -44,6 +44,16 @@ fi
 if [ -f /etc/nginx/.htpasswd-emqx ]; then :; else
     echo "ERROR: 缺少 /etc/nginx/.htpasswd-emqx，无法配置 Basic Auth"; exit 1
 fi
+if ! systemctl is-active --quiet mysql; then
+    echo "MySQL 未运行，尝试启动..."
+    systemctl start mysql || true
+fi
+if ! systemctl is-active --quiet mysql; then
+    echo "ERROR: MySQL 服务未运行，无法启用数据库持久化"; exit 1
+fi
+if [ -f /root/water-db-credentials.txt ]; then :; else
+    echo "ERROR: 缺少 /root/water-db-credentials.txt"; exit 1
+fi
 
 echo "=== 2) 创建运行用户与数据目录 ==="
 id -u waterportal >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin waterportal
@@ -59,6 +69,51 @@ fi
 mv "$APP/app.new" "$APP/app"
 rm -rf "$APP/app.old"
 install -m 600 -o root -g root "$UP/portal.env" "$APP/.env"
+python3 - <<'PY'
+import os, pathlib, re, subprocess, sys
+
+# 从服务器凭据文件提取 waterapp 密码并写入 .env（不打印密码），并验证 MySQL 可登录
+creds = pathlib.Path('/root/water-db-credentials.txt')
+text = creds.read_text(encoding='utf-8', errors='replace')
+candidates = []
+for line in text.splitlines():
+    if re.search(r'(密码|pass(?:word|wd)?|pwd)', line, re.I):
+        m = re.search(r'[:=：]\s*([^\s"\'`]+)', line)
+        if m:
+            v = m.group(1).strip().strip('"\'`').rstrip(';；,，')
+            if v and not v.lower().startswith(('jdbc:', 'mysql:')) and v not in candidates:
+                candidates.append(v)
+
+env = dict(os.environ)
+pw = None
+last_msg = ''
+for cand in candidates:
+    env['MYSQL_PWD'] = cand
+    r = subprocess.run(['mysql', '-h127.0.0.1', '-P3306', '-uwaterapp', '-N', '-e', 'SELECT 1'],
+                       capture_output=True, text=True, env=env)
+    if r.returncode == 0:
+        pw = cand
+        break
+    last_msg = r.stderr.strip().splitlines()[0] if r.stderr.strip() else 'unknown error'
+
+if pw is None:
+    if not candidates:
+        sys.stderr.write('ERROR: 无法从 /root/water-db-credentials.txt 解析 waterapp 密码\n')
+    else:
+        sys.stderr.write('ERROR: 凭据文件中的候选密码均无法登录 MySQL（waterapp）：' + last_msg + '\n')
+    sys.exit(1)
+
+env_path = pathlib.Path('/opt/water-portal/.env')
+lines = [l for l in env_path.read_text(encoding='utf-8').splitlines()
+         if not l.startswith('WATER_DB_PASSWORD=')]
+val = pw
+if any(ch in pw for ch in ' \t"\'\\'):
+    val = '"' + pw.replace('\\', '\\\\').replace('"', '\\"') + '"'
+lines.append('WATER_DB_PASSWORD=' + val)
+env_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+print('MySQL 连接验证通过，已写入 WATER_DB_PASSWORD（密码不显示）')
+PY
+chmod 600 "$APP/.env"
 chmod -R a+rX "$APP/app"
 
 # 首次部署时灌入本地上传的历史样例数据；之后保留服务器上已有数据
@@ -102,6 +157,13 @@ d = json.load(open('/tmp/water-portal-overview.json', encoding='utf-8'))
 keys = ('stationTotal', 'onlineCount', 'mqttConnected', 'mqttStatus', 'activeAlertCount', 'recordTotal')
 print({k: d.get(k) for k in keys if k in d})
 PY
+echo "Portal 存储后端日志："
+journalctl -u "$SERVICE" -n 40 --no-pager 2>/dev/null | grep -E "存储后端|导入 MySQL|MySQL" | tail -5 || true
+echo "MySQL water 库数据表："
+MYSQL_PWD="$(sed -n 's/^WATER_DB_PASSWORD=//p' "$APP/.env" | head -n1 | sed 's/^"//; s/"$//')" \
+    mysql -h127.0.0.1 -P3306 -uwaterapp -N -e \
+    "SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='water' AND table_name LIKE 'wm_%' ORDER BY table_name;" \
+    2>/dev/null | sed 's/^/  /' || true
 
 echo "=== 6) 申请 HTTPS 证书（$DOMAIN） ==="
 if [ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then

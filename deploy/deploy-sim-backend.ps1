@@ -6,7 +6,7 @@
 #   - 从服务器 /root/emqx-credentials.txt 读取并验证 MQTT 凭据（不打印密码）；
 #   - 上传 sim-backend 到 /opt/water-sim，构建并启动 Docker；
 #   - 配置 nginx :8445 反代（若证书与 .htpasswd-water 存在）；
-#   - 禁用 Node-RED inj-demo，避免和 sim-backend 重复发数；
+#   - 停用旧水质监测看板（Node-RED 容器与 8443 nginx 站点）；
 #   - 写本机 config/app.properties（已被 .gitignore 忽略），开启直连 EMQX。
 
 [CmdletBinding()]
@@ -167,10 +167,11 @@ try {
     [IO.File]::WriteAllText($envFile, "MQTT_SIM_PASS=$dotEnvValue`n", $utf8)
     Send-File $envFile "/opt/water-sim.new/.env"
     $remoteScriptLocal = Join-Path $tmpDir "water-sim-install.sh"
-    Copy-Item (Join-Path $repo "deploy\deploy-sim-backend-remote.sh") $remoteScriptLocal -Force
+    $remoteText = [IO.File]::ReadAllText((Join-Path $repo "deploy\deploy-sim-backend-remote.sh"), [Text.Encoding]::UTF8).Replace("`r`n", "`n").Replace("`r", "`n")
+    [IO.File]::WriteAllText($remoteScriptLocal, $remoteText, $utf8)
     Send-File $remoteScriptLocal "/tmp/water-sim-install.sh"
 
-    Write-Host "=== 4) 服务器安装、启动 Docker、nginx 与禁用 Node-RED 演示源 ===" -ForegroundColor Cyan
+    Write-Host "=== 4) 服务器安装、启动 Docker、nginx 与停用旧看板 ===" -ForegroundColor Cyan
     Invoke-Plink -Command "chmod 600 /opt/water-sim.new/.env && bash /tmp/water-sim-install.sh"
 
     Write-Host "=== 5) 更新本机 config/app.properties（直连 EMQX） ===" -ForegroundColor Cyan
@@ -222,7 +223,7 @@ try {
     Write-Host ""
     Write-Host "部署完成。" -ForegroundColor Green
     Write-Host "  - 模拟后台容器：water-sim-backend（:8090，经 nginx :8445 Basic Auth 对外）"
-    Write-Host "  - Node-RED inj-demo：已禁用（避免与 sim-backend 重复发数）"
+    Write-Host "  - 旧水质监测看板：Node-RED 容器已停止、nginx :8443 站点已下线"
     Write-Host "  - 本机 Portal：config/app.properties 已开启直连 EMQX，直接运行 .\start-portal.ps1"
     Write-Host "  - 模拟后台后台上报：https://logic-yjb.top:8445/（Basic Auth 用户 water）"
 }

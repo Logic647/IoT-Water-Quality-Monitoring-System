@@ -97,7 +97,9 @@ $jars = @(
     "$m2\com\fasterxml\jackson\core\jackson-core\2.17.2\jackson-core-2.17.2.jar",
     "$m2\com\fasterxml\jackson\core\jackson-annotations\2.17.2\jackson-annotations-2.17.2.jar",
     "$m2\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.17.2\jackson-datatype-jsr310-2.17.2.jar",
-    "$m2\org\eclipse\paho\org.eclipse.paho.client.mqttv3\1.2.5\org.eclipse.paho.client.mqttv3-1.2.5.jar"
+    "$m2\org\eclipse\paho\org.eclipse.paho.client.mqttv3\1.2.5\org.eclipse.paho.client.mqttv3-1.2.5.jar",
+    "$m2\com\mysql\mysql-connector-j\8.4.0\mysql-connector-j-8.4.0.jar",
+    "$m2\com\google\protobuf\protobuf-java\3.25.1\protobuf-java-3.25.1.jar"
 )
 foreach ($j in $jars) {
     if (-not (Test-Path $j)) {
@@ -229,7 +231,10 @@ try {
         "MQTT_BROKER=tcp://127.0.0.1:1883",
         "MQTT_CLIENT_ID=app-water-portal-server",
         "MQTT_APP_USER=water-app",
-        "MQTT_APP_PASS=$(Format-SystemdEnvValue $appPass)"
+        "MQTT_APP_PASS=$(Format-SystemdEnvValue $appPass)",
+        "WATER_DB_ENABLED=true",
+        "WATER_DB_URL=jdbc:mysql://127.0.0.1:3306/water?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true",
+        "WATER_DB_USER=waterapp"
     )
     $envFile = Join-Path $tmpDir "portal.env"
     [IO.File]::WriteAllLines($envFile, $envLines, $utf8)

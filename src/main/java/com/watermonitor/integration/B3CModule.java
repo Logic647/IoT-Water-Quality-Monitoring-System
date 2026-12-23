@@ -96,7 +96,7 @@ public final class B3CModule implements RecordProcessor, ProcessedRecordListener
     private final RecordQueryServiceImpl recordQueryService;
     private final StatisticsServiceImpl statisticsService;
     private final RankingService rankingService;
-    private final PersistenceServiceImpl persistenceService;
+    private final PersistenceService persistenceService;
     private final CsvExporterImpl csvExporter;
     private final MonthlyReportGeneratorImpl monthlyReportGenerator;
     private final List<ProcessedRecordListener> processedListeners =
@@ -109,6 +109,8 @@ public final class B3CModule implements RecordProcessor, ProcessedRecordListener
     }
 
     /**
+     * 使用本地文件持久化（默认方案）。
+     *
      * @param judgeService        B2 的判定服务，不能为空
      * @param stationNameResolver 站点编号 → 名称；可传 {@code code -> code}
      * @param dataDirectory       本地数据目录，如 {@code Path.of("data")}
@@ -116,6 +118,15 @@ public final class B3CModule implements RecordProcessor, ProcessedRecordListener
     public B3CModule(JudgeService judgeService,
                      Function<String, String> stationNameResolver,
                      Path dataDirectory) {
+        this(judgeService, stationNameResolver, new PersistenceServiceImpl(dataDirectory));
+    }
+
+    /**
+     * 注入自定义持久化实现（如 MySQL 版 {@code JdbcPersistenceServiceImpl}）。
+     */
+    public B3CModule(JudgeService judgeService,
+                     Function<String, String> stationNameResolver,
+                     PersistenceService persistenceService) {
         this.judgeService = Objects.requireNonNull(judgeService, "judgeService 不能为空");
         this.stationNameResolver = stationNameResolver == null ? code -> code : stationNameResolver;
 
@@ -124,7 +135,7 @@ public final class B3CModule implements RecordProcessor, ProcessedRecordListener
         this.recordQueryService = new RecordQueryServiceImpl(new ArrayList<>());
         this.statisticsService = new StatisticsServiceImpl(recordQueryService, this.stationNameResolver);
         this.rankingService = new RankingServiceImpl();
-        this.persistenceService = new PersistenceServiceImpl(dataDirectory);
+        this.persistenceService = Objects.requireNonNull(persistenceService, "persistenceService 不能为空");
         this.csvExporter = new CsvExporterImpl(this.stationNameResolver);
         this.monthlyReportGenerator = new MonthlyReportGeneratorImpl(
                 statisticsService, rankingService, recordQueryService, alarmEngine,
