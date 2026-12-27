@@ -38,6 +38,8 @@ docker compose up -d --build
 - 使用 `network_mode: host` 直连宿主机 `127.0.0.1:1883`，仅在 `127.0.0.1:8090` 暴露控制台，配合 `nginx-water-sim.conf` 提供 HTTPS + Basic Auth 访问。
 - 上线后旧 Node-RED 看板不再使用：`nodered` 容器保持停止、`/etc/nginx/sites-enabled/water-dashboard` 不启用。
 - 控制台页面顶部提供 **EMQX 控制台** 跳转入口（`https://logic-yjb.top:8444/`）；「报文投递通道配置」卡片内可设置 **统一上报间隔（1–3600 秒）**，通过 `POST /api/sim/interval`（`{"reportIntervalSeconds":N}`）立即应用到所有站点并重新调度定时发数；`GET /api/sim/status` 返回当前 `reportIntervalSeconds`。
+- 控制台按 **「站点管理」/「报文管理」** 两个板块分类：站点管理包含传输通道、上报间隔、站点与设备调度；报文管理包含异常预设/自定义注入与实时发包审计。
+- **一个站点支持多台采样设备**：新增/编辑站点时可增删设备编号（`deviceCodes` 数组，至少 1 台）；定时发数与「发 1 轮」会为该站点每台设备各生成一条报文（同站多设备的时间戳按站点单调递增，避免 `stationCode + collectTime` 去重键冲突）；报文注入可选择目标站点下的具体设备。
 
 ### 2. 本地与 C 展示系统双进程联调（免公网 1883）
 

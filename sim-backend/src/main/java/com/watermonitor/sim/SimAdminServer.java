@@ -191,13 +191,31 @@ public final class SimAdminServer {
                 JsonNode b = readJson(ex);
                 String code = text(b, "stationCode");
                 String name = text(b, "stationName");
-                String dev = text(b, "deviceCode");
                 String hint = text(b, "waterBodyHint");
                 int interval = b.has("reportIntervalSeconds") ? b.get("reportIntervalSeconds").asInt(10) : 10;
                 SimScenario scenario = hasText(b, "scenario")
                         ? SimScenario.valueOf(b.get("scenario").asText().trim())
                         : SimScenario.NORMAL;
-                SimStation station = new SimStation(code, name, dev, hint, interval, scenario);
+                List<String> devices = new ArrayList<>();
+                if (b.has("deviceCodes") && b.get("deviceCodes").isArray()) {
+                    for (JsonNode node : b.get("deviceCodes")) {
+                        if (node != null && node.isTextual()) {
+                            String d = node.asText().trim();
+                            if (!d.isEmpty()) {
+                                if (devices.contains(d)) {
+                                    throw new IllegalArgumentException("设备编号不能重复：" + d);
+                                }
+                                devices.add(d);
+                            }
+                        }
+                    }
+                } else if (hasText(b, "deviceCode")) {
+                    devices.add(text(b, "deviceCode"));
+                }
+                if (devices.isEmpty()) {
+                    throw new IllegalArgumentException("站点至少需要一台采样设备");
+                }
+                SimStation station = new SimStation(code, name, devices, hint, interval, scenario);
                 if (b.has("enabled") && b.get("enabled").isBoolean()) {
                     station.setEnabled(b.get("enabled").asBoolean());
                 }
@@ -241,10 +259,10 @@ public final class SimAdminServer {
         }
         try {
             JsonNode b = readJson(ex);
-            PacketLogEntry entry = engine.publishOnce(text(b, "stationCode"));
-            sendJson(ex, 200, entry);
+            List<PacketLogEntry> entries = engine.publishStationRound(text(b, "stationCode"));
+            sendJson(ex, 200, entries);
         } catch (RuntimeException e) {
-            sendError(ex, 400, "触发单次发数失败：" + e.getMessage());
+            sendError(ex, 400, "触发站点发数失败：" + e.getMessage());
         }
     }
 
@@ -284,7 +302,8 @@ public final class SimAdminServer {
             JsonNode b = readJson(ex);
             String preset = text(b, "preset");
             String stationCode = text(b, "stationCode");
-            PacketLogEntry entry = engine.publishPreset(preset, stationCode);
+            String deviceCode = text(b, "deviceCode");
+            PacketLogEntry entry = engine.publishPreset(preset, stationCode, deviceCode);
             sendJson(ex, 200, entry);
         } catch (RuntimeException e) {
             sendError(ex, 400, "注入预设报文失败：" + e.getMessage());

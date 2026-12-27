@@ -12,7 +12,7 @@
       <div class="brand-badge" aria-hidden="true">SIM</div>
       <div>
         <h1>水质模拟发数后台</h1>
-        <p class="subtitle">独立传感器仿真与报文注入控制台（支持 EMQX 1883 服务器部署 &amp; HTTP 本地联调）</p>
+        <p class="subtitle">独立传感器仿真与报文注入控制台（站点/设备管理 · 报文注入 · 实时审计）</p>
       </div>
     </div>
 
@@ -27,16 +27,29 @@
       <a class="btn btn-emqx" href="https://logic-yjb.top:8444/" target="_blank" rel="noopener noreferrer">EMQX 控制台 ↗</a>
       <button type="button" id="btn-start" class="btn btn-primary">启动定时发数</button>
       <button type="button" id="btn-stop" class="btn btn-danger">停止发数</button>
-      <button type="button" id="btn-publish-all" class="btn">全站立刻发 1 轮</button>
+      <button type="button" id="btn-publish-all" class="btn" title="向全部站点的每台设备各发送 1 条报文">全站立刻发 1 轮</button>
     </div>
   </header>
 
+  <nav class="section-tabs" role="tablist" aria-label="模拟后台功能分区">
+    <button type="button" class="section-tab active" role="tab" id="tab-stations"
+            aria-controls="panel-stations" aria-selected="true" data-tab="stations">
+      <span class="tab-title">站点管理</span>
+      <span class="tab-desc">传输通道 · 上报间隔 · 站点与多设备调度</span>
+    </button>
+    <button type="button" class="section-tab" role="tab" id="tab-messages"
+            aria-controls="panel-messages" aria-selected="false" data-tab="messages">
+      <span class="tab-title">报文管理</span>
+      <span class="tab-desc">异常预设 · 自定义注入 · 实时发包审计</span>
+    </button>
+  </nav>
+
   <main class="workspace">
-    <!-- 左栏：传输通道 + 站点矩阵 -->
-    <section class="panel-col">
+    <!-- 板块一：站点管理 -->
+    <section class="tab-panel active" id="panel-stations" role="tabpanel" aria-labelledby="tab-stations">
       <article class="card">
         <div class="card-head">
-          <h2>1. 报文投递通道配置</h2>
+          <h2>运行与传输配置</h2>
           <span class="hint">服务器部署选 MQTT（连本机 127.0.0.1:1883）；本地无 1883 选 HTTP_RELAY</span>
         </div>
         <form id="transport-form" class="transport-grid">
@@ -81,7 +94,8 @@
 
       <article class="card">
         <div class="card-head">
-          <h2>2. 模拟站点与 6 场景调度矩阵</h2>
+          <h2>模拟站点与设备管理</h2>
+          <span class="hint">一个站点可配置多台采样设备，定时发数时每台设备各上报一条</span>
           <div class="global-ctrl">
             <select id="global-scenario" aria-label="全局模拟场景"></select>
             <button type="button" id="btn-apply-global" class="btn btn-sm">全局应用</button>
@@ -93,8 +107,9 @@
             <thead>
               <tr>
                 <th>站点编号 / 名称</th>
-                <th>设备 / 水体</th>
-                <th>周期</th>
+                <th>采样设备（可多台）</th>
+                <th>水体类型</th>
+                <th>上报周期</th>
                 <th>当前模拟场景</th>
                 <th>累计发包</th>
                 <th>操作</th>
@@ -106,68 +121,75 @@
       </article>
     </section>
 
-    <!-- 右栏：报文注入实验室 + 实时发包审计流 -->
-    <section class="panel-col">
-      <article class="card">
-        <div class="card-head">
-          <h2>3. 异常解析测试 &amp; 自定义报文注入</h2>
-          <span class="hint">按《报文格式规范》覆盖 E01–E07 / D01 / W03 规则验证</span>
-        </div>
-
-        <div class="preset-bar">
-          <label class="inline-label">
-            目标站点
-            <select id="inject-station"></select>
-          </label>
-          <div class="preset-buttons" id="preset-buttons">
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E04_PH_OUT_OF_RANGE">E04 pH=16.2 超量程</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E01_BROKEN_JSON">E01 畸形 JSON</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E02_MISSING_FIELD">E02 缺氨氮字段</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E03_NON_NUMERIC">E03 指标非数值</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E05_TOPIC_MISMATCH">E05 主题站号冲突</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E06_BAD_TIME">E06 时间格式错</button>
-            <button type="button" class="btn btn-sm btn-warn" data-preset="E07_UNKNOWN_STATION">E07 未登记站点</button>
-            <button type="button" class="btn btn-sm" data-preset="D01_DUPLICATE_KEY">D01 同站同时刻重复</button>
-            <button type="button" class="btn btn-sm" data-preset="W01_FUTURE_TIME">W01 未来时间警告</button>
-            <button type="button" class="btn btn-sm" data-preset="W03_LEGACY_DEMO_SOURCE">W03 旧 DEMO 源兼容</button>
+    <!-- 板块二：报文管理 -->
+    <section class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
+      <div class="packet-grid">
+        <article class="card">
+          <div class="card-head">
+            <h2>异常解析测试与自定义报文注入</h2>
+            <span class="hint">按《报文格式规范》覆盖 E01–E07 / D01 / W03 规则验证</span>
           </div>
-        </div>
 
-        <form id="custom-form" class="custom-grid">
-          <label>pH (0~14) <input type="number" step="0.01" id="c-ph" value="7.35" required></label>
-          <label>溶解氧 mg/L <input type="number" step="0.01" id="c-do" value="7.80" required></label>
-          <label>浊度 NTU <input type="number" step="0.01" id="c-turb" value="3.50" required></label>
-          <label>氨氮 mg/L <input type="number" step="0.001" id="c-nh3" value="0.28" required></label>
-          <label>水温 ℃ <input type="number" step="0.01" id="c-temp" value="20.4" required></label>
-          <div class="custom-submit">
-            <button type="submit" class="btn btn-primary">发送自定义报文</button>
+          <div class="preset-bar">
+            <label class="inline-label">
+              目标站点
+              <select id="inject-station"></select>
+            </label>
+            <label class="inline-label">
+              目标设备
+              <select id="inject-device" aria-label="报文注入目标设备"></select>
+            </label>
+            <div class="preset-buttons" id="preset-buttons">
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E04_PH_OUT_OF_RANGE">E04 pH=16.2 超量程</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E01_BROKEN_JSON">E01 畸形 JSON</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E02_MISSING_FIELD">E02 缺氨氮字段</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E03_NON_NUMERIC">E03 指标非数值</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E05_TOPIC_MISMATCH">E05 主题站号冲突</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E06_BAD_TIME">E06 时间格式错</button>
+              <button type="button" class="btn btn-sm btn-warn" data-preset="E07_UNKNOWN_STATION">E07 未登记站点</button>
+              <button type="button" class="btn btn-sm" data-preset="D01_DUPLICATE_KEY">D01 同站同时刻重复</button>
+              <button type="button" class="btn btn-sm" data-preset="W01_FUTURE_TIME">W01 未来时间警告</button>
+              <button type="button" class="btn btn-sm" data-preset="W03_LEGACY_DEMO_SOURCE">W03 旧 DEMO 源兼容</button>
+            </div>
           </div>
-        </form>
-        <p id="inject-feedback" class="inline-msg" aria-live="polite"></p>
-      </article>
 
-      <article class="card log-card">
-        <div class="card-head">
-          <h2>4. 实时发包流与投递回执（最近 200 条）</h2>
-          <button type="button" id="btn-clear-logs" class="btn btn-sm">清空日志</button>
-        </div>
-        <div class="table-wrap log-wrap" tabindex="0" role="region" aria-label="发包审计日志">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>时间</th>
-                <th>站点</th>
-                <th>标签</th>
-                <th>通道</th>
-                <th>回执状态</th>
-                <th>报文</th>
-              </tr>
-            </thead>
-            <tbody id="log-tbody"></tbody>
-          </table>
-        </div>
-      </article>
+          <form id="custom-form" class="custom-grid">
+            <label>pH (0~14) <input type="number" step="0.01" id="c-ph" value="7.35" required></label>
+            <label>溶解氧 mg/L <input type="number" step="0.01" id="c-do" value="7.80" required></label>
+            <label>浊度 NTU <input type="number" step="0.01" id="c-turb" value="3.50" required></label>
+            <label>氨氮 mg/L <input type="number" step="0.001" id="c-nh3" value="0.28" required></label>
+            <label>水温 ℃ <input type="number" step="0.01" id="c-temp" value="20.4" required></label>
+            <div class="custom-submit">
+              <button type="submit" class="btn btn-primary">发送自定义报文</button>
+            </div>
+          </form>
+          <p id="inject-feedback" class="inline-msg" aria-live="polite"></p>
+        </article>
+
+        <article class="card log-card">
+          <div class="card-head">
+            <h2>实时发包流与投递回执（最近 200 条）</h2>
+            <button type="button" id="btn-clear-logs" class="btn btn-sm">清空日志</button>
+          </div>
+          <div class="table-wrap log-wrap" tabindex="0" role="region" aria-label="发包审计日志">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>时间</th>
+                  <th>站点</th>
+                  <th>设备</th>
+                  <th>标签</th>
+                  <th>通道</th>
+                  <th>回执状态</th>
+                  <th>报文</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 
@@ -177,13 +199,20 @@
     <form id="station-form" class="dialog-form">
       <label>站点编号 <input type="text" id="s-code" placeholder="如 ST-RV-005" required></label>
       <label>站点名称 <input type="text" id="s-name" placeholder="如 富春江上游站" required></label>
-      <label>设备编号 <input type="text" id="s-dev" placeholder="如 DEV-RV-005-01" required></label>
       <label>水体备注 <input type="text" id="s-hint" value="河道"></label>
       <label>上报周期（秒） <input type="number" id="s-interval" min="1" max="3600" value="10" required></label>
-      <label>初始场景 <select id="s-scenario"></select></label>
+      <label>模拟场景 <select id="s-scenario"></select></label>
+      <div class="device-editor">
+        <div class="device-editor-head">
+          <span class="field-title">采样设备列表（至少 1 台，可添加多台）</span>
+          <button type="button" id="btn-add-device" class="btn btn-sm">+ 添加设备</button>
+        </div>
+        <div id="device-inputs" class="device-inputs"></div>
+      </div>
+      <p id="station-dialog-msg" class="inline-msg error" aria-live="polite"></p>
       <div class="dialog-actions">
         <button type="button" id="btn-cancel-station" class="btn">取消</button>
-        <button type="submit" class="btn btn-primary">保存站点</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-station">保存站点</button>
       </div>
     </form>
   </dialog>

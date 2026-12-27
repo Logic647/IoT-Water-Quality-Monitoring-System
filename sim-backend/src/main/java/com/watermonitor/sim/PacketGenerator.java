@@ -27,12 +27,21 @@ public final class PacketGenerator {
     }
 
     public GeneratedPacket generateForScenario(SimStation station, SimScenario scenario, int step) {
+        return generateForScenario(station, station.getDeviceCode(), scenario, step);
+    }
+
+    /**
+     * 为指定设备生成一条场景报文；collectTime 仍按站点维度单调递增，
+     * 保证同站多设备在同一轮发数中不会因 (stationCode, collectTime) 去重键冲突被业务端丢弃。
+     */
+    public GeneratedPacket generateForScenario(SimStation station, String deviceCode, SimScenario scenario, int step) {
         LocalDateTime ts = nextMonotonicTimestamp(station.getStationCode());
         Map<String, Object> data = buildData(station.getStationCode(), scenario, step);
+        String resolvedDevice = (deviceCode == null || deviceCode.isBlank()) ? station.getDeviceCode() : deviceCode.trim();
         String payload = buildStandardJson(
                 UUID.randomUUID().toString(),
                 station.getStationCode(),
-                station.getDeviceCode(),
+                resolvedDevice,
                 TIME_FMT.format(ts),
                 "SIM",
                 data);
@@ -69,8 +78,13 @@ public final class PacketGenerator {
      * 生成严格对应《报文格式规范 v1.0》E01–E07 / D01 / W01–W03 的异常与兼容测试报文。
      */
     public GeneratedPacket generatePreset(String presetCode, SimStation station) {
+        return generatePreset(presetCode, station, station.getDeviceCode());
+    }
+
+    /** 指定设备编号生成异常/兼容测试报文（deviceCode 为空时回退站点首台设备）。 */
+    public GeneratedPacket generatePreset(String presetCode, SimStation station, String deviceCode) {
         String code = station.getStationCode();
-        String dev = station.getDeviceCode();
+        String dev = (deviceCode == null || deviceCode.isBlank()) ? station.getDeviceCode() : deviceCode.trim();
         LocalDateTime now = nextMonotonicTimestamp(code);
         String topic = "water/" + code + "/quality";
 

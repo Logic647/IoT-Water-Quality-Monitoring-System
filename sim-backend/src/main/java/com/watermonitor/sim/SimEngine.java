@@ -34,7 +34,7 @@ public final class SimEngine {
 
     private final Map<String, SimStation> stations = new ConcurrentHashMap<>();
     private final Map<String, ScheduledFuture<?>> futures = new ConcurrentHashMap<>();
-    private final Map<String, AtomicInteger> stepByStation = new ConcurrentHashMap<>();
+    private final Map<String, AtomicInteger> stepByDevice = new ConcurrentHashMap<>();
     private final Map<String, AtomicLong> sentByStation = new ConcurrentHashMap<>();
     private final Deque<PacketLogEntry> logs = new ArrayDeque<>();
     private final List<Consumer<PacketLogEntry>> logListeners = new CopyOnWriteArrayList<>();
@@ -57,7 +57,9 @@ public final class SimEngine {
 
     public void loadDefaultStations() {
         int interval = config.getDefaultIntervalSeconds();
-        upsertStation(new SimStation("ST-RV-001", "清河河道1号站", "DEV-RV-001-01", "河道", interval, SimScenario.NORMAL));
+        // 示例：清河河道1号站配置两台采样设备，演示一个站点多台设备
+        upsertStation(new SimStation("ST-RV-001", "清河河道1号站",
+                List.of("DEV-RV-001-01", "DEV-RV-001-02"), "河道", interval, SimScenario.NORMAL));
         upsertStation(new SimStation("ST-LK-002", "太湖生态2号站", "DEV-LK-002-01", "湖泊", interval, SimScenario.NORMAL));
         upsertStation(new SimStation("ST-RS-003", "云山水库3号站", "DEV-RS-003-01", "水库", interval, SimScenario.NORMAL));
         upsertStation(new SimStation("ST-DW-001", "锡南水源地1号站", "DEV-DW-001-01", "饮用水源地", interval, SimScenario.NORMAL));
@@ -101,7 +103,6 @@ public final class SimEngine {
         }
         SimStation copy = station.copy();
         stations.put(copy.getStationCode(), copy);
-        stepByStation.putIfAbsent(copy.getStationCode(), new AtomicInteger(0));
         sentByStation.putIfAbsent(copy.getStationCode(), new AtomicLong(0));
         if (running) {
             rescheduleStation(copy);
@@ -113,7 +114,7 @@ public final class SimEngine {
             return;
         }
         stations.remove(stationCode);
-        stepByStation.remove(stationCode);
+        resetSteps(stationCode);
         sentByStation.remove(stationCode);
         ScheduledFuture<?> old = futures.remove(stationCode);
         if (old != null) {
@@ -146,8 +147,8 @@ public final class SimEngine {
         if ("ALL".equalsIgnoreCase(stationCode)) {
             for (SimStation s : stations.values()) {
                 s.setScenario(scenario);
-                stepByStation.computeIfAbsent(s.getStationCode(), k -> new AtomicInteger()).set(0);
             }
+            stepByDevice.clear();
             return;
         }
         SimStation s = stations.get(stationCode);
@@ -155,10 +156,24 @@ public final class SimEngine {
             throw new IllegalArgumentException("未找到模拟站点：" + stationCode);
         }
         s.setScenario(scenario);
-        stepByStation.computeIfAbsent(stationCode, k -> new AtomicInteger()).set(0);
+        resetSteps(stationCode);
     }
 
+    /**
+     * 向站点的首台设备发送一条报文（兼容单条触发/测试）。
+     */
     public PacketLogEntry publishOnce(String stationCode) {
+        SimStation s = stations.get(stationCode);
+        if (s == null) {
+            throw new IllegalArgumentException("未找到模拟站点：" + stationCode);
+        }
+        return emitForDevice(s, s.getDeviceCode(), true);
+    }
+
+    /**
+     * 向站点的全部设备各发送一条报文（“发 1 轮”按钮/接口使用）。
+     */
+    public List<PacketLogEntry> publishStationRound(String stationCode) {
         SimStation s = stations.get(stationCode);
         if (s == null) {
             throw new IllegalArgumentException("未找到模拟站点：" + stationCode);
@@ -170,7 +185,7 @@ public final class SimEngine {
         List<PacketLogEntry> out = new ArrayList<>();
         for (SimStation s : listStations()) {
             if (s.isEnabled() && s.getScenario() != SimScenario.STOP_REPORTING) {
-                out.add(emitForStation(s, true));
+                out.addAll(emitForStation(s, true));
             }
         }
         return out;
@@ -190,17 +205,24 @@ public final class SimEngine {
                 : deviceCode.trim();
         PacketGenerator.GeneratedPacket packet = generator.generateCustom(
                 stationCode, resolvedDev, source, ph, dissolvedOxygen, turbidity, ammoniaNitrogen, waterTemperature);
-        return deliverAndLog(stationCode, packet);
+        return deliverAndLog(stationCode, resolvedDev, packet);
     }
 
     public PacketLogEntry publishPreset(String presetCode, String stationCode) {
+        return publishPreset(presetCode, stationCode, null);
+    }
+
+    public PacketLogEntry publishPreset(String presetCode, String stationCode, String deviceCode) {
         SimStation target = stations.get(stationCode);
         if (target == null) {
             target = listStations().stream().findFirst()
                     .orElse(new SimStation("ST-RV-001", "默认站", "DEV-RV-001-01", "河道", 10, SimScenario.NORMAL));
         }
-        PacketGenerator.GeneratedPacket packet = generator.generatePreset(presetCode, target);
-        return deliverAndLog(target.getStationCode(), packet);
+        String resolvedDev = (deviceCode == null || deviceCode.isBlank())
+                ? target.getDeviceCode()
+                : deviceCode.trim();
+        PacketGenerator.GeneratedPacket packet = generator.generatePreset(presetCode, target, resolvedDev);
+        return deliverAndLog(target.getStationCode(), resolvedDev, packet);
     }
 
     public List<SimStation> listStations() {
@@ -270,19 +292,52 @@ public final class SimEngine {
         futures.put(station.getStationCode(), f);
     }
 
-    private PacketLogEntry emitForStation(SimStation station, boolean force) {
+    /**
+     * 向站点下每台设备各发一条当前场景报文。
+     */
+    private List<PacketLogEntry> emitForStation(SimStation station, boolean force) {
+        List<PacketLogEntry> out = new ArrayList<>();
+        if (!station.isEnabled() && !force) {
+            return out;
+        }
+        if (station.getScenario() == SimScenario.STOP_REPORTING && !force) {
+            return out;
+        }
+        for (String deviceCode : station.getDeviceCodes()) {
+            PacketLogEntry entry = emitForDevice(station, deviceCode, force);
+            if (entry != null) {
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
+    private PacketLogEntry emitForDevice(SimStation station, String deviceCode, boolean force) {
         if (!station.isEnabled() && !force) {
             return null;
         }
         if (station.getScenario() == SimScenario.STOP_REPORTING && !force) {
             return null;
         }
-        int step = stepByStation.computeIfAbsent(station.getStationCode(), k -> new AtomicInteger()).getAndIncrement();
-        PacketGenerator.GeneratedPacket packet = generator.generateForScenario(station, station.getScenario(), step);
-        return deliverAndLog(station.getStationCode(), packet);
+        int step = nextStep(station.getStationCode(), deviceCode);
+        PacketGenerator.GeneratedPacket packet =
+                generator.generateForScenario(station, deviceCode, station.getScenario(), step);
+        return deliverAndLog(station.getStationCode(), deviceCode, packet);
     }
 
-    private PacketLogEntry deliverAndLog(String stationCode, PacketGenerator.GeneratedPacket packet) {
+    private int nextStep(String stationCode, String deviceCode) {
+        String key = stationCode + "|" + deviceCode;
+        return stepByDevice.computeIfAbsent(key, k -> new AtomicInteger(0)).getAndIncrement();
+    }
+
+    private void resetSteps(String stationCode) {
+        String prefix = stationCode + "|";
+        stepByDevice.keySet().removeIf(key -> key.startsWith(prefix));
+    }
+
+    private PacketLogEntry deliverAndLog(String stationCode,
+                                         String deviceCode,
+                                         PacketGenerator.GeneratedPacket packet) {
         PacketPublisher.DeliveryResult result = publisher.publish(stationCode, packet.topic(), packet.payload());
         totalSent.incrementAndGet();
         if (!result.delivered()) {
@@ -294,6 +349,7 @@ public final class SimEngine {
                 seqGen.incrementAndGet(),
                 TIME_FMT.format(LocalDateTime.now()),
                 stationCode,
+                deviceCode,
                 packet.topic(),
                 packet.tag(),
                 result.transportLabel(),
